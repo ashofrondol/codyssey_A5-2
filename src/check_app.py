@@ -1,12 +1,14 @@
 """보너스 1 대시보드(app.py)를 브라우저 없이 실행해 보는 점검 스크립트.
 
-실행: uv run python check_app.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행)
+실행: uv run python src/check_app.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행)
 결과: logs/check_app.log
 Streamlit의 AppTest로 app.py를 실제로 돌리고, 입력을 바꿨을 때 확률과 설명이 바뀌는지 확인한다.
 """
 from streamlit.testing.v1 import AppTest
 
-from common import Tee
+from common import ROOT, Tee
+
+APP_PATH = ROOT / "src" / "app.py"
 
 SCENARIOS = [  # (이름, {슬라이더/입력 이름: 값})
     ("기본값 (나이 40, 소득 5000, 부채 0.5, 연체 0회)", {}),
@@ -18,7 +20,7 @@ SCENARIOS = [  # (이름, {슬라이더/입력 이름: 값})
 def main() -> None:
     tee = Tee("check_app")
     for name, changes in SCENARIOS:
-        at = AppTest.from_file("app.py", default_timeout=180).run()
+        at = AppTest.from_file(str(APP_PATH), default_timeout=180).run()
         widgets = {w.label: w for w in list(at.sidebar.slider) + list(at.sidebar.number_input)}
         for label, v in changes.items():
             widgets[label].set_value(v)

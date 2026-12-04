@@ -1,6 +1,6 @@
 """2단계: 분류 모델 학습과 SHAP 해석 (Global, Local, Dependence).
 
-실행: uv run python analysis_shap.py   (analysis_clustering.py를 먼저 실행해야 한다)
+실행: uv run python src/analysis_shap.py   (analysis_clustering.py를 먼저 실행해야 한다)
 결과: logs/analysis_shap.log, figures/shap_*.png, figures/force_*.html, figures/importance_compare.png,
       artifacts/model.joblib (app.py가 읽는다)
 """

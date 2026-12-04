@@ -1,6 +1,6 @@
 """보너스 1: 고객 정보를 넣으면 연체(거절) 확률과 SHAP 설명을 보여 주는 Streamlit 대시보드.
 
-실행: uv run streamlit run app.py
+실행: uv run streamlit run src/app.py
 (먼저 analysis_clustering.py, analysis_shap.py를 실행해 artifacts/의 모델을 만들어 둔다)
 """
 from __future__ import annotations
@@ -32,8 +32,8 @@ st.title("대출 판정 설명 대시보드")
 st.caption("Random Forest가 예측한 연체 확률과, 그 확률을 만든 이유(SHAP)를 보여 줍니다. "
            "연체 확률 0.5 이상이면 거절로 판정합니다.")
 if arts is None:
-    st.error("모델 파일이 없습니다. `uv run python analysis_clustering.py`와 "
-             "`uv run python analysis_shap.py`를 먼저 실행하세요.")
+    st.error("모델 파일이 없습니다. `uv run python src/analysis_clustering.py`와 "
+             "`uv run python src/analysis_shap.py`를 먼저 실행하세요.")
     st.stop()
 m, clus, explainer = arts
 model, threshold = m["model"], m["threshold"]
