@@ -1,7 +1,7 @@
 """2단계: 분류 모델 학습과 SHAP 해석 (Global, Local, Dependence).
 
 실행: uv run python analysis_shap.py   (analysis_clustering.py를 먼저 실행해야 한다)
-결과: logs/analysis_shap.log, figures/shap_*.png, figures/force_*.html,
+결과: logs/analysis_shap.log, figures/shap_*.png, figures/force_*.html, figures/importance_compare.png,
       artifacts/model.joblib (app.py가 읽는다)
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ import pandas as pd
 import shap
 import sklearn
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.metrics import (confusion_matrix, f1_score, precision_score,
                              recall_score, roc_auc_score)
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
@@ -220,6 +221,44 @@ def leakage_check(X_train, y_train, X_test, y_test) -> None:
     print("     '점수가 낮아서 거절'이라는 순환 설명이 되고 고객에게 실제로 무엇을 바꾸라고 말할 수 없다.")
 
 
+def importance_compare(model, X_test, y_test, gtable: pd.DataFrame) -> None:
+    """트리 기본 중요도(MDI), Permutation Importance, 평균 |SHAP| 세 가지를 같은 비중(%)으로 나란히 비교."""
+    print("\n[9] 중요도 세 가지 비교: 트리 기본 중요도(MDI) vs Permutation vs SHAP")
+    mdi = pd.Series(model.feature_importances_, index=FEATURES)
+    perm = permutation_importance(model, X_test[FEATURES], y_test, scoring="roc_auc",
+                                  n_repeats=10, random_state=RANDOM_STATE, n_jobs=1)
+    perm_drop = pd.Series(perm.importances_mean, index=FEATURES)
+    shap_abs = gtable.set_index("feature")["mean_abs_shap"].reindex(FEATURES)
+    t = pd.DataFrame({
+        "MDI %": mdi / mdi.sum() * 100,
+        "Permutation AUC 하락": perm_drop,
+        "Permutation %": perm_drop.clip(lower=0) / perm_drop.clip(lower=0).sum() * 100,
+        "SHAP %": shap_abs / shap_abs.sum() * 100,
+    }).sort_values("SHAP %", ascending=False)
+    t.index = [KOR[f] for f in t.index]
+    print("  " + t.round({"MDI %": 1, "Permutation AUC 하락": 4, "Permutation %": 1, "SHAP %": 1})
+          .to_string().replace("\n", "\n  "))
+    noise = [KOR[f] for f in ["age", "spending_score", "credit_card_count"]]
+    print(f"  생성 규칙에 없는 3개(나이·소비 점수·카드 수) 합: MDI {t.loc[noise, 'MDI %'].sum():.1f}%, "
+          f"Permutation {t.loc[noise, 'Permutation %'].sum():.1f}%, SHAP {t.loc[noise, 'SHAP %'].sum():.1f}%")
+    print("  -> MDI는 학습 데이터에서 '나눌 때 불순도가 줄어든 양'을 더한 값이라, 값의 종류가 많은 연속 변수가")
+    print("     우연히 나눠지는 것까지 점수를 받는다. Permutation과 SHAP은 테스트 고객의 예측 변화로 재서 0에 가깝다.")
+
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    y = np.arange(len(t))
+    labels = {"MDI %": "트리 기본 중요도 (MDI)", "Permutation %": "Permutation (AUC 하락)", "SHAP %": "평균 |SHAP|"}
+    for i, (col, color) in enumerate([("MDI %", "#edae49"), ("Permutation %", "#66a182"), ("SHAP %", "#2e86ab")]):
+        bars = ax.barh(y + (i - 1) * 0.27, t[col], height=0.26, color=color, label=labels[col])
+        ax.bar_label(bars, fmt="%.1f", fontsize=7, padding=2)
+    ax.set_yticks(y, t.index)
+    ax.invert_yaxis()
+    ax.set_xlabel("중요도 비중 (%)")
+    ax.set_title("같은 모델, 다른 중요도: 세 방법의 비중 비교 (테스트 2,000명)")
+    ax.legend(loc="lower right", fontsize=8)
+    ax.grid(axis="x", alpha=0.3)
+    save_fig(fig, "importance_compare.png")
+
+
 def main() -> None:
     tee = Tee("analysis_shap")
     start = time.time()
@@ -272,6 +311,7 @@ def main() -> None:
     dependence(sv, X_exp, gtable)
     cluster_shap(sv, test, names, p)
     leakage_check(train, train["is_overdue"], test, test["is_overdue"])
+    importance_compare(model, test, test["is_overdue"], gtable)
 
     ARTIFACT_DIR.mkdir(exist_ok=True)
     joblib.dump({"model": model, "features": FEATURES, "threshold": THRESHOLD, "base_value": base},
