@@ -1,0 +1,158 @@
+버전: shap 0.54.1, scikit-learn 1.9.1, numpy 2.5.5
+
+[1] 분류 문제 설정
+  입력 6개: ['age', 'annual_income', 'spending_score', 'debt_ratio', 'credit_card_count', 'overdue_count_6m'] (credit_score는 넣지 않음, [8] 참고)
+  타겟: is_overdue (1 = 연체). 전체 연체율 12.01%
+  학습 8,000명 / 테스트 2,000명 (층화 분할, 연체율 12.01% / 12.00%)
+
+[2] Random Forest 학습 (class_weight='balanced', GridSearchCV 5-fold, 기준 AUC)
+  [본 모델] GridSearchCV 최적 파라미터: {'max_depth': 8, 'min_samples_leaf': 10}, CV AUC 0.9478
+  [본 모델] 테스트 AUC 0.9422 | F1 0.6106 | Precision 0.4726 | Recall 0.8625
+  [본 모델] 혼동 행렬(임계값 0.5): TN 1529, FP 231, FN 33, TP 207 -> 거절 판정 438명 / 2000명 (21.9%)
+
+[3] SHAP TreeExplainer 계산 (테스트 고객 2,000명 전부, 명세 권장 1,000~2,000건)
+  계산 시간 12.4초, SHAP 배열 모양 (2000, 6)
+  기준값(expected value) = 학습 데이터의 평균 예측 연체 확률 0.4999
+  (class_weight='balanced'가 연체 1명에 정상 약 7.3명 몫의 무게를 줘서, 무게를 반영한 평균이 0.5 근처가 된다)
+  덧셈 검산: max |기준값 + SHAP 합 - predict_proba| = 5.00e-15
+
+[4] Global Interpretation: 변수별 평균 |SHAP| 과 방향
+  순위  변수                평균|SHAP|  비중    값-SHAP 상관 (+ 이면 값이 클수록 연체 확률↑)
+    1   annual_income         0.2379   45.2%   -0.908
+    2   overdue_count_6m      0.1551   29.5%   +0.933
+    3   debt_ratio            0.1166   22.1%   +0.920
+    4   spending_score        0.0077    1.5%   +0.199
+    5   age                   0.0052    1.0%   +0.041
+    6   credit_card_count     0.0038    0.7%   +0.420
+  그림 저장: figures/shap_summary.png
+  그림 저장: figures/shap_importance_bar.png
+
+[5] Local 사례 선정 (군집 대표 고객 = 테스트 데이터에서 군집 중심과 가장 가까운 고객)
+  군집별 평균 예측 연체 확률: {'0:고부채 5060 장년층': 0.308, '1:고부채 2030 청년층': 0.251, '2:저부채 안정층': 0.111, '3:연체 반복 고위험군': 0.58}
+  거절 케이스: '연체 반복 고위험군' 군집에서 예측 확률 0.5 이상인 고객 중 중심에 가장 가까운 고객
+  승인 케이스: '저부채 안정층' 군집에서 예측 확률 0.5 미만인 고객 중 중심에 가장 가까운 고객
+           case  age  annual_income  spending_score  debt_ratio  credit_card_count  overdue_count_6m  credit_score  is_overdue  cluster      p   dist
+  7715    rep_0   54         4613.0              59        0.72                  5                 0         393.0           0        0  0.120  0.677
+  3083    rep_1   28         5437.0              53        0.70                  5                 0         379.0           0        1  0.030  0.602
+  6163    rep_2   47         4920.0              51        0.22                  6                 0         420.0           0        2  0.010  0.588
+  861     rep_3   46         4632.0              36        0.49                  4                 2         252.0           1        3  0.649  0.710
+  861    reject   46         4632.0              36        0.49                  4                 2         252.0           1        3  0.649  0.710
+  6163  approve   47         4920.0              51        0.22                  6                 0         420.0           0        2  0.010  0.588
+
+  거절 케이스 (고객 #861, 군집 '연체 반복 고위험군' 대표)
+    기준값(평균 예측) 0.4999 + SHAP 합 +0.1495 = 예측 연체 확률 0.6494
+    overdue_count_6m   값        2   SHAP +0.3382
+    debt_ratio         값     0.49   SHAP -0.0959
+    annual_income      값     4632   SHAP -0.0854
+    credit_card_count  값        4   SHAP -0.0099
+    age                값       46   SHAP +0.0015
+    spending_score     값       36   SHAP +0.0010
+  그림 저장: figures/shap_waterfall_reject.png
+  Force Plot 저장: figures/force_reject.html
+  그림 저장: figures/force_reject.png
+
+  승인 케이스 (고객 #6163, 군집 '저부채 안정층' 대표)
+    기준값(평균 예측) 0.4999 + SHAP 합 -0.4904 = 예측 연체 확률 0.0095
+    overdue_count_6m   값        0   SHAP -0.1808
+    debt_ratio         값     0.22   SHAP -0.1543
+    annual_income      값     4920   SHAP -0.1495
+    spending_score     값       51   SHAP -0.0055
+    age                값       47   SHAP -0.0012
+    credit_card_count  값        6   SHAP +0.0009
+  그림 저장: figures/shap_waterfall_approve.png
+  Force Plot 저장: figures/force_approve.html
+  그림 저장: figures/force_approve.png
+
+  군집 대표 고객 4명 (중심에 가장 가까운 고객, 예측 확률과 상관없이)
+
+  군집 0 '고부채 5060 장년층' 대표 (고객 #7715)
+    기준값(평균 예측) 0.4999 + SHAP 합 -0.3798 = 예측 연체 확률 0.1201
+    overdue_count_6m   값        0   SHAP -0.2579
+    annual_income      값     4613   SHAP -0.1760
+    debt_ratio         값     0.72   SHAP +0.0435
+    spending_score     값       59   SHAP +0.0084
+    age                값       54   SHAP +0.0028
+    credit_card_count  값        5   SHAP -0.0006
+  그림 저장: figures/shap_waterfall_cluster0.png
+
+  군집 1 '고부채 2030 청년층' 대표 (고객 #3083)
+    기준값(평균 예측) 0.4999 + SHAP 합 -0.4700 = 예측 연체 확률 0.0298
+    annual_income      값     5437   SHAP -0.3142
+    overdue_count_6m   값        0   SHAP -0.1772
+    debt_ratio         값      0.7   SHAP +0.0263
+    age                값       28   SHAP -0.0029
+    spending_score     값       53   SHAP -0.0012
+    credit_card_count  값        5   SHAP -0.0009
+  그림 저장: figures/shap_waterfall_cluster1.png
+
+  군집 2 '저부채 안정층' 대표 (고객 #6163)
+    기준값(평균 예측) 0.4999 + SHAP 합 -0.4904 = 예측 연체 확률 0.0095
+    overdue_count_6m   값        0   SHAP -0.1808
+    debt_ratio         값     0.22   SHAP -0.1543
+    annual_income      값     4920   SHAP -0.1495
+    spending_score     값       51   SHAP -0.0055
+    age                값       47   SHAP -0.0012
+    credit_card_count  값        6   SHAP +0.0009
+  그림 저장: figures/shap_waterfall_cluster2.png
+
+  군집 3 '연체 반복 고위험군' 대표 (고객 #861)
+    기준값(평균 예측) 0.4999 + SHAP 합 +0.1495 = 예측 연체 확률 0.6494
+    overdue_count_6m   값        2   SHAP +0.3382
+    debt_ratio         값     0.49   SHAP -0.0959
+    annual_income      값     4632   SHAP -0.0854
+    credit_card_count  값        4   SHAP -0.0099
+    age                값       46   SHAP +0.0015
+    spending_score     값       36   SHAP +0.0010
+  그림 저장: figures/shap_waterfall_cluster3.png
+
+[6] Dependence Plot 변수: Summary 상위 2개 ['annual_income', 'overdue_count_6m'] + 비즈니스 변수 'debt_ratio'
+  그림 저장: figures/shap_dependence_annual_income.png
+  annual_income: 구간별 SHAP 평균 (연체 확률 변화량)
+                   count    mean     min     max
+    구간                                          
+    (0, 2000]        130  0.3316  0.2059  0.4076
+    (2000, 3000]     170  0.2412  0.1003  0.3663
+    (3000, 4000]     320  0.0410 -0.0986  0.2230
+    (4000, 5000]     394 -0.1144 -0.2153  0.0408
+    (5000, 6000]     369 -0.2679 -0.4233 -0.0647
+    (6000, 7000]     312 -0.3432 -0.5355 -0.2222
+    (7000, 99999]    305 -0.3796 -0.5610 -0.2587
+    상관(값, SHAP) -0.908
+  그림 저장: figures/shap_dependence_overdue_count_6m.png
+  overdue_count_6m: 구간별 SHAP 평균 (연체 확률 변화량)
+           count    mean     min     max
+    구간                                  
+    0회      1208 -0.1836 -0.3028 -0.1027
+    1회       604  0.0657 -0.0009  0.1659
+    2회       162  0.2520  0.1481  0.3575
+    3회 이상     26  0.3034  0.1661  0.4397
+    상관(값, SHAP) +0.933
+  그림 저장: figures/shap_dependence_debt_ratio.png
+  debt_ratio: 구간별 SHAP 평균 (연체 확률 변화량)
+                  count    mean     min     max
+    구간                                         
+    (-0.01, 0.2]    414 -0.1716 -0.3079 -0.1000
+    (0.2, 0.4]      390 -0.1458 -0.2762 -0.0506
+    (0.4, 0.6]      422 -0.0646 -0.2148  0.0566
+    (0.6, 0.8]      363  0.0572 -0.0057  0.1636
+    (0.8, 1.0]      411  0.1338  0.0569  0.2278
+    상관(값, SHAP) +0.920
+
+[7] 군집(페르소나)별 평균 SHAP: '이 무리는 어떤 이유로 위험/안전하게 보이나'
+                    age  annual_income  spending_score  debt_ratio  credit_card_count  overdue_count_6m  예측확률평균   거절비율%  실제연체율%
+  0:고부채 5060 장년층 -0.003         -0.115          -0.004       0.037             -0.002            -0.103   0.308  27.778  13.978
+  1:고부채 2030 청년층 -0.003         -0.172          -0.003       0.025             -0.002            -0.094   0.251  20.971  12.132
+  2:저부채 안정층      -0.002         -0.121          -0.003      -0.157             -0.002            -0.104   0.111   6.795   2.511
+  3:연체 반복 고위험군   -0.004         -0.127          -0.004      -0.042             -0.002             0.259   0.580  61.702  39.894
+  그림 저장: figures/shap_cluster_mean.png
+
+[8] 참고 실험: 입력에 credit_score를 넣으면? (넣지 않은 이유 확인)
+  [credit_score 포함] 테스트 AUC 0.9845 | F1 0.8889 | Precision 0.8000 | Recall 1.0000
+  [credit_score 포함] 혼동 행렬(임계값 0.5): TN 1700, FP 60, FN 0, TP 240 -> 거절 판정 300명 / 2000명 (15.0%)
+  평균 |SHAP| 비중: {'credit_score': '70.6%', 'annual_income': '13.2%', 'overdue_count_6m': '8.8%', 'debt_ratio': '6.3%', 'spending_score': '0.5%', 'age': '0.4%', 'credit_card_count': '0.2%'}
+  -> credit_score 하나가 설명을 거의 다 가져간다. is_overdue가 credit_score 하위 15%로 정해지므로,
+     '점수가 낮아서 거절'이라는 순환 설명이 되고 고객에게 실제로 무엇을 바꾸라고 말할 수 없다.
+
+  저장: artifacts/model.joblib
+
+완료 (86초)
