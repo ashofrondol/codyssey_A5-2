@@ -85,6 +85,8 @@
 
 **시작점에 따라 결과가 달라진다**: 그래서 `n_init=10`으로 시작점을 10번 바꿔 돌리고 Inertia가 가장 작은 결과를 쓴다. `random_state=42`로 고정해 매번 같은 결과가 나온다.
 
+**실제 데이터로 보기**: 위 4줄을 NumPy로 그대로 옮긴 [`src/simple_kmeans.py`](src/simple_kmeans.py)로 고객 10,000명을 돌리면 inertia가 65,479 → 45,480 → … → 44,127로 줄며 78번째에 멈춘다([README 그림](README.md#k-means-배정과-이동을-반복한다)). 시작점을 10번 바꾸면 43,138~44,292로 흩어지고, 그중 최선(43,138)이 sklearn 결과(43,140)와 거의 같다([README 비교](README.md#k-means-직접-구현-vs-scikit-learn)).
+
 ---
 
 ## 3단계: K 고르기 — Elbow와 Silhouette
@@ -305,6 +307,8 @@ MDI는 학습 데이터에서 센 것이라 우연한 분기까지 점수를 받
 | PC1을 "소득"이라고 불러도 되나? | 안 된다. PC는 변수를 섞은 축. 해석은 원래 변수로 | [4단계](#4단계-pca와-설명된-분산) |
 | SHAP 값의 단위와 덧셈 성질은? | 연체 확률(%p). 기준값 + SHAP 합 = 예측 확률 | [7단계](#7단계-shap의-아이디어--공을-나누는-방법) |
 | Feature Importance와 SHAP은 무엇이 다른가? | MDI는 학습 때 분기 기록(노이즈 변수 5.0%), Permutation은 섞었을 때 성능 하락(0.2%), SHAP은 고객별 확률 기여(3.2%)와 방향. 고객 설명은 SHAP만 가능 | [7단계](#7단계-shap의-아이디어--공을-나누는-방법) |
+| Random Forest는 확률을 어떻게 내나? | 나무 200그루가 각자 낸 확률의 평균. 고객 #861은 150그루가 0.5 이상, 평균 0.649 | README [Random Forest](README.md#random-forest-나무-200그루의-확률을-평균한다) |
+| TreeExplainer와 KernelExplainer의 차이는? | Tree는 나무 길을 따라 정확히(고객당 0.005초), Kernel은 조합을 샘플링해 근사(0.12초). 변수 6개라 Kernel도 거의 정확(차이 0.0015) | README [SHAP 계산 방법](README.md#shap-계산-방법과-중요도-방법) |
 | 분포가 바뀌면 어떻게 대응하나? | 매일 거절 비율, 매주 PSI(0.25 경보), 매월 SHAP 비중, 분기마다 도전 모델 재학습. 규칙 변화는 PSI로 안 보여 정기 재학습 필요 | [11단계](#11단계-배포-뒤--드리프트-감시와-재학습) |
 | Global과 Local의 차이는? | 전체 정책용 vs 고객 한 명 사유 설명용 | [8단계](#8단계-shap-그림-읽기--summary-waterfall-force-dependence) |
 | TreeExplainer를 쓰는 이유는? | 트리 모델에서 정확하고 빠름. Kernel은 근사·느림 | [7단계](#7단계-shap의-아이디어--공을-나누는-방법) |
@@ -322,3 +326,5 @@ MDI는 학습 데이터에서 센 것이라 우연한 분기까지 점수를 받
 5. `uv run streamlit run src/app.py`에서 연체 횟수를 0 → 1 → 2로 올리며 Waterfall이 어떻게 바뀌는지 본다. Dependence Plot의 계단과 비교한다.
 6. `uv run python src/analysis_cluster_compare.py` → K-Means와 Ward가 같은 고위험군을 찾는지 본다.
 7. `uv run python src/monitoring.py` → 로그 [2]에서 시나리오 C가 왜 경보 없이 지나가는지 11단계와 함께 본다.
+8. `uv run python src/architecture.py` → `figures/arch_*.png` 6장으로 각 모델이 안에서 하는 일을 숫자와 함께 본다.
+9. `uv run --with xgboost --with lightgbm python src/framework_compare.py` → 직접 만든 K-Means가 sklearn과 얼마나 같은지, SHAP 계산 방법마다 값이 어떻게 다른지 본다.
