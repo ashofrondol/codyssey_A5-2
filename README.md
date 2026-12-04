@@ -27,7 +27,7 @@
   - [한계와 추가 실험](#한계와-추가-실험)
   - [운영 모니터링과 재학습](#운영-모니터링과-재학습)
 - [보너스 과제](#보너스-과제)
-- [평가 항목별 위치](#평가-항목별-위치)
+- [요구 사항별 위치](#요구-사항별-위치)
 - [할 일](#할-일)
 - [데이터셋](#데이터셋)
 - [명세에서 확인할 점](#명세에서-확인할-점)
@@ -39,9 +39,9 @@
 
 | 단계 | 질문 | 방법 | 결과물 |
 |---|---|---|---|
-| 1. 군집화 | 우리 고객은 **누구인가**? | StandardScaler → K-Means(K=4) → PCA 2차원 시각화 | [`analysis_clustering.py`](analysis_clustering.py), 페르소나 4개 |
-| 2. 분류 | 대출을 **줄까 말까**? | Random Forest (class_weight, GridSearchCV) | [`analysis_shap.py`](analysis_shap.py) 앞부분, 테스트 AUC 0.942 |
-| 3. 설명 | **왜** 그렇게 판정했나? | SHAP TreeExplainer: Summary, Waterfall/Force, Dependence | [`analysis_shap.py`](analysis_shap.py) 뒷부분, `figures/shap_*.png` |
+| 1. 군집화 | 우리 고객은 **누구인가**? | StandardScaler → K-Means(K=4) → PCA 2차원 시각화 | [`src/analysis_clustering.py`](src/analysis_clustering.py), 페르소나 4개 |
+| 2. 분류 | 대출을 **줄까 말까**? | Random Forest (class_weight, GridSearchCV) | [`src/analysis_shap.py`](src/analysis_shap.py) 앞부분, 테스트 AUC 0.942 |
+| 3. 설명 | **왜** 그렇게 판정했나? | SHAP TreeExplainer: Summary, Waterfall/Force, Dependence | [`src/analysis_shap.py`](src/analysis_shap.py) 뒷부분, `figures/shap_*.png` |
 | 연결 | 페르소나마다 판정 이유는? | 군집 중심에 가장 가까운 고객을 대표로 골라 Local SHAP | [페르소나와 SHAP 잇기](#페르소나와-shap-잇기) |
 
 **한 줄 결론**: 모델은 **연소득(45%) > 6개월 연체 횟수(30%) > 부채 비율(22%)** 순으로 판정했고, 나이·소비 점수·카드 수는 합쳐 3%뿐이었다. 이 비율은 데이터 생성 규칙에서 세 변수가 신용 점수를 흔드는 크기(47 : 29 : 24)와 거의 같아서, 모델이 "진짜 규칙"을 배웠다는 것을 SHAP으로 확인할 수 있었다. 가장 위험한 페르소나는 **연체 2회 이상인 "연체 반복 고위험군"**(고객의 9.6%, 실제 연체율 38.9%)이고, 이 무리의 거절 이유는 거의 전부 연체 횟수(평균 SHAP +0.26)였다.
@@ -50,7 +50,7 @@
 
 | 항목 | 명세 기준 | 결과 | 통과 |
 |---|---|---|---|
-| 데이터 | Mission 23의 `finance_data.csv` 그대로 | 명세 코드 그대로 [`data_gen.py`](data_gen.py) 실행: 10,000행, 연체율 12.01% ([로그](logs/data_gen.log)) | ✅ |
+| 데이터 | Mission 23의 `finance_data.csv` 그대로 | 명세 코드 그대로 [`src/data_gen.py`](src/data_gen.py) 실행: 10,000행, 연체율 12.01% ([로그](logs/data_gen.log)) | ✅ |
 | 군집화 입력 변수 | 타겟(신용 점수, 연체 여부) 제외 | 입력 변수 6개만 사용. 타겟은 군집을 만든 뒤 "사후 확인"에만 사용 | ✅ |
 | 스케일링 | K-Means 전에 수행 | StandardScaler (모든 변수 평균 0, 표준편차 1) | ✅ |
 | 최적 K | Silhouette 우선, Elbow 보조, 해석 가능성 고려 | K = 2~10 비교. Silhouette 0.124~0.138로 차이 작음, Elbow 꺾임 없음 → 해석 가능성으로 **K = 4** ([근거](#최적-k-선정)) | ✅ |
@@ -65,7 +65,7 @@
 | 운영 대응 | 데이터 분포 변화 시 모니터링·재학습 | 드리프트 시나리오 4개로 PSI·거절 비율·AUC·SHAP 비중 경보를 시험하고 재학습 효과 확인 ([운영 모니터링](#운영-모니터링과-재학습)) | ✅ |
 | 리포트 | 그래프의 비즈니스 해석, 군집별 전략 | [인사이트 리포트](#인사이트-리포트), [실행 제언](#실행-제언) | ✅ |
 | 라이브러리 버전 | shap/scikit-learn 버전을 `requirements.txt`에 | shap 0.54.1, scikit-learn 1.9.1 ([`requirements.txt`](requirements.txt) 첫 줄과 본문) | ✅ |
-| (보너스 1) 대시보드 | `app.py`, 입력 → 확률 + SHAP 설명 | Streamlit [`app.py`](app.py), 점검 [로그](logs/check_app.log) | ✅ |
+| (보너스 1) 대시보드 | `src/app.py`, 입력 → 확률 + SHAP 설명 | Streamlit [`src/app.py`](src/app.py), 점검 [로그](logs/check_app.log) | ✅ |
 | (보너스 2) 알고리즘 비교 | DBSCAN 또는 Hierarchical | 둘 다 적용, K-Means와 ARI·Silhouette 비교 ([보너스 2](#보너스-2-군집화-알고리즘-비교)) | ✅ |
 
 **결과가 명세 예시와 다른 점**: 명세 예시는 Silhouette 0.42, PCA 두 축 73%다. 이 데이터에서는 Silhouette 0.13, PCA 두 축 34.6%가 나왔다. 계산이 틀린 것이 아니라, 데이터 생성 코드가 6개 변수를 **서로 독립적으로** 무작위 생성했기 때문이다(변수끼리 상관 최대 0.031). 원래 뭉쳐 있는 고객 무리가 없고, 정보가 6개 방향에 고르게 퍼져 있다. 자세한 분석은 [한계와 추가 실험](#한계와-추가-실험)에 있다.
@@ -96,23 +96,23 @@ XGBoost, LightGBM 같은 외부 모델링 라이브러리는 쓰지 않았다. �
 
 ## 실행 방법
 
-명세의 실행 순서(`analysis_clustering` → `analysis_shap` → README 정리)를 따른다. 모든 명령은 저장소 맨 위 폴더에서 실행한다. pip으로 설치했다면 가상 환경을 켠 뒤 `uv run`을 빼고 실행한다.
+명세의 실행 순서(`analysis_clustering` → `analysis_shap` → README 정리)를 따른다. 코드는 모두 `src/`에 있고, 모든 명령은 **저장소 맨 위 폴더**에서 실행한다(명세 원본 그대로인 `src/data_gen.py`는 실행한 폴더에 `finance_data.csv`를 만들기 때문이다. 나머지 스크립트는 `src/common.py`의 `ROOT`로 맨 위의 `finance_data.csv`, `artifacts/`, `figures/`, `logs/`를 찾는다). pip으로 설치했다면 가상 환경을 켠 뒤 `uv run`을 빼고 실행한다.
 
 | 순서 | 명령 | 하는 일 | 결과 |
 |---|---|---|---|
-| 1 | `uv run python data_gen.py` | 명세 코드로 `finance_data.csv` 생성 (10,000행) | `finance_data.csv` |
-| 2 | `uv run python analysis_clustering.py` | 스케일링, K 탐색(2~10), K-Means, PCA, 페르소나 | `logs/analysis_clustering.log`, `figures/cluster_*.png`, `figures/pca_*.png`, `artifacts/clustering.joblib` |
-| 3 | `uv run python analysis_shap.py` | Random Forest 학습, SHAP Global·Local·Dependence, 중요도 3종 비교 | `logs/analysis_shap.log`, `figures/shap_*.png`, `figures/force_*`, `figures/importance_compare.png`, `artifacts/model.joblib` |
-| 4 | `uv run python monitoring.py` | 드리프트 시나리오 4개로 운영 경보와 재학습 효과 시험 (약 1분) | `logs/monitoring.log`, `figures/monitoring_*.png` |
-| 5 | `uv run python analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
-| 6 | `uv run streamlit run app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
-| 7 | `uv run python check_app.py` | 브라우저 없이 `app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
+| 1 | `uv run python src/data_gen.py` | 명세 코드로 `finance_data.csv` 생성 (10,000행) | `finance_data.csv` |
+| 2 | `uv run python src/analysis_clustering.py` | 스케일링, K 탐색(2~10), K-Means, PCA, 페르소나 | `logs/analysis_clustering.log`, `figures/cluster_*.png`, `figures/pca_*.png`, `artifacts/clustering.joblib` |
+| 3 | `uv run python src/analysis_shap.py` | Random Forest 학습, SHAP Global·Local·Dependence, 중요도 3종 비교 | `logs/analysis_shap.log`, `figures/shap_*.png`, `figures/force_*`, `figures/importance_compare.png`, `artifacts/model.joblib` |
+| 4 | `uv run python src/monitoring.py` | 드리프트 시나리오 4개로 운영 경보와 재학습 효과 시험 (약 1분) | `logs/monitoring.log`, `figures/monitoring_*.png` |
+| 5 | `uv run python src/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
+| 6 | `uv run streamlit run src/app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
+| 7 | `uv run python src/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
 
-1단계의 출력은 `logs/data_gen.log`로 저장하려면 `uv run python data_gen.py | tee logs/data_gen.log`로 실행한다. 2단계는 K마다 시작점(seed)을 5번 바꿔 Silhouette을 다시 재는 안정성 확인 때문에 가장 오래 걸린다(CPU가 한가하면 1~2분, 바쁘면 10분 이상). 3단계는 GridSearchCV(12조합 × 5겹) 때문에 1~2분 걸린다.
+1단계의 출력은 `logs/data_gen.log`로 저장하려면 `uv run python src/data_gen.py | tee logs/data_gen.log`로 실행한다. 2단계는 K마다 시작점(seed)을 5번 바꿔 Silhouette을 다시 재는 안정성 확인 때문에 가장 오래 걸린다(CPU가 한가하면 1~2분, 바쁘면 10분 이상). 3단계는 GridSearchCV(12조합 × 5겹) 때문에 1~2분 걸린다.
 
 **재현 방법 (Seed)**
 - 데이터: 명세 코드의 `np.random.seed(42)`.
-- 그 밖의 모든 난수는 `common.py`의 `RANDOM_STATE = 42` 하나로 고정했다: K-Means 시작점, PCA, 학습/테스트 분할, 교차 검증 분할, Random Forest, 보너스 2의 표본 추출.
+- 그 밖의 모든 난수는 `src/common.py`의 `RANDOM_STATE = 42` 하나로 고정했다: K-Means 시작점, PCA, 학습/테스트 분할, 교차 검증 분할, Random Forest, 보너스 2의 표본 추출.
 - K 안정성 확인만 일부러 seed 0~4를 쓴다.
 - 같은 명령을 다시 실행하면 로그의 숫자가 그대로 나온다. "완료 (N초)"와 SHAP 계산 시간만 컴퓨터에 따라 다르다.
 
@@ -122,14 +122,16 @@ XGBoost, LightGBM 같은 외부 모델링 라이브러리는 쓰지 않았다. �
 
 ```
 codyssey_A5-2/
-├── data_gen.py                   # 명세 코드 그대로: finance_data.csv 생성
-├── common.py                     # 공통 설정: 변수 목록, 한글 이름, 글꼴, 로그(Tee), 그림 저장
-├── analysis_clustering.py        # 1단계: 스케일링 → K 선정 → K-Means → PCA → 페르소나
-├── analysis_shap.py              # 2·3단계: Random Forest → SHAP Global/Local/Dependence → 군집 연결
-├── monitoring.py                 # 운영: 드리프트 시나리오, PSI 경보, 재학습 효과
-├── analysis_cluster_compare.py   # 보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
-├── app.py                        # 보너스 1: Streamlit 대시보드
-├── check_app.py                  # app.py 자동 점검 (Streamlit AppTest)
+├── src/                              # 코드 (모든 명령은 저장소 맨 위에서 `uv run python src/...`)
+│   ├── data_gen.py                   # 명세 코드 그대로: 실행한 폴더(맨 위)에 finance_data.csv 생성
+│   ├── common.py                     # 공통 설정: 경로(ROOT = 저장소 맨 위), 변수 목록, 한글 이름, 글꼴, 로그, 그림 저장
+│   ├── analysis_clustering.py        # 1단계: 스케일링 → K 선정 → K-Means → PCA → 페르소나
+│   ├── analysis_shap.py              # 2·3단계: Random Forest → SHAP Global/Local/Dependence → 군집 연결
+│   ├── monitoring.py                 # 운영: 드리프트 시나리오, PSI 경보, 재학습 효과
+│   ├── analysis_cluster_compare.py   # 보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
+│   ├── app.py                        # 보너스 1: Streamlit 대시보드
+│   └── check_app.py                  # app.py 자동 점검 (Streamlit AppTest)
+├── finance_data.csv                  # (git 제외) src/data_gen.py가 만든 데이터
 ├── figures/                      # 그림 PNG + Force Plot HTML
 ├── logs/                         # 실행 로그 (문서의 모든 숫자의 출처)
 ├── artifacts/                    # (git 제외) clustering.joblib, model.joblib
@@ -139,7 +141,7 @@ codyssey_A5-2/
 └── STUDY.md                      # 공부 가이드
 ```
 
-명세는 노트북 또는 스크립트를 허용한다. 이전 과제들과 같이 스크립트로 만들어 `uv run` 한 줄로 처음부터 재현되게 했다.
+명세는 노트북 또는 스크립트를 허용한다. 이전 과제들과 같이 스크립트로 만들어 `uv run` 한 줄로 처음부터 재현되게 했다. 맨 위 폴더에는 코드 없이 문서·결과·설정만 두고, 코드는 `src/`에 모았다.
 
 ## 인사이트 리포트
 
@@ -151,7 +153,7 @@ codyssey_A5-2/
 
 ### 데이터 준비
 
-- **데이터**: 명세 코드([`data_gen.py`](data_gen.py))로 만든 10,000명. 결측치 0개, 연체(`is_overdue=1`) 1,201명(12.01%).
+- **데이터**: 명세 코드([`src/data_gen.py`](src/data_gen.py))로 만든 10,000명. 결측치 0개, 연체(`is_overdue=1`) 1,201명(12.01%).
 - **이상치**: IQR 규칙에 걸리는 값이 연소득 40개, 연체 횟수 150개(3~4회) 있었지만 **지우지 않았다**. 생성 규칙에서 나온 진짜 값이고, 특히 연체가 많은 고객은 리스크 분석의 핵심이라 지우면 고위험군 자체가 사라진다.
 - **스케일링**: 스케일링 전 표준편차가 연소득 1,934, 부채 비율 0.29로 6,700배 차이가 난다. 그대로 거리를 재면 소득만으로 군집이 갈린다. StandardScaler로 모든 변수를 평균 0, 표준편차 1로 맞췄다.
 - **임의 컬럼 추가·외부 데이터·증강 없음**. "소득 대비 소비" 같은 파생 변수도 만들지 않았다.
@@ -430,7 +432,7 @@ Force Plot: [HTML](figures/force_approve.html), [PNG](figures/force_approve.png)
 | **고부채 2030 청년층** (29.2%) | "소득이 오르는 만큼 한도도 함께 오릅니다" | 소액·단기 상품부터 시작, 부채 관리 알림, 소득 증빙 갱신 시 한도 단계 상향 | 소득 SHAP −0.172가 부채 위험을 상쇄, 거절 비율 21.0% |
 | **저부채 안정층** (33.7%) | "우수 고객 전용 혜택" | 프리미엄 카드, 대출 한도 상향 제안, 장기 거래 우대 금리 | 실제 연체율 2.9%, 부채 SHAP −0.157 |
 | 전체: **연체 1회 고객** | "첫 연체 직후 안내" | 연체 1회 발생 즉시 알림·상담 (2회가 되기 전에) | 0회 → 1회에서 SHAP이 25%p 뜀 |
-| 전체: **거절 고객** | 거절 사유 상위 3개를 숫자로 안내 | [`app.py`](app.py)의 문장 생성(Waterfall 상위 3개)을 심사 화면에 붙임 | 규제 대응: 개별 거절 사유 설명 |
+| 전체: **거절 고객** | 거절 사유 상위 3개를 숫자로 안내 | [`src/app.py`](src/app.py)의 문장 생성(Waterfall 상위 3개)을 심사 화면에 붙임 | 규제 대응: 개별 거절 사유 설명 |
 
 **리스크 관리 원칙**: 나이·소비 점수·카드 수는 모델이 쓰지 않았으므로 심사 사유로 말하지 않는다. 거절 사유는 행동으로 바꿀 수 있는 세 변수(소득 증빙, 연체 기록, 부채 비율)로만 안내한다.
 
@@ -443,12 +445,12 @@ Force Plot: [HTML](figures/force_approve.html), [PNG](figures/force_approve.png)
 | **확률이 부풀려짐** | 기준값 0.50, 고위험군 예측 평균 0.58 vs 실제 39.9%, 거절 비율 21.9% vs 실제 연체율 12% | `class_weight="balanced"` 때문이다. 순위(AUC)는 좋지만 확률 값 자체는 과장되어 있다. 실제 서비스라면 `CalibratedClassifierCV`로 확률을 보정하고, 목표 거절 비율에 맞춰 임계값을 다시 정해야 한다 |
 | **credit_score를 입력에서 뺌** | 넣으면 AUC 0.9845, F1 0.8889, 그러나 SHAP 비중의 **70.6%**가 credit_score | 성능은 오르지만 "점수가 낮아서 거절"이라는 순환 설명이 된다. 설명이 목적인 이 과제에서는 빼는 것이 맞다고 판단했다([로그](logs/analysis_shap.log)의 [8]) |
 | **SHAP은 인과가 아니다** | | "소득이 오르면 연체가 줄어든다"는 모델의 계산 방식이지 실험으로 증명된 인과가 아니다. 이 데이터는 생성 규칙이 실제로 그래서 맞아떨어졌을 뿐이다 |
-| **A5-1 모델을 직접 쓰지 않음** | | 같은 방식으로 다시 학습했다. A5-1 완료 후 그 모델을 `artifacts/model.joblib`의 `model` 자리에 넣으면 `analysis_shap.py`의 SHAP 부분을 그대로 쓸 수 있다 |
+| **A5-1 모델을 직접 쓰지 않음** | | 같은 방식으로 다시 학습했다. A5-1 완료 후 그 모델을 `artifacts/model.joblib`의 `model` 자리에 넣으면 `src/analysis_shap.py`의 SHAP 부분을 그대로 쓸 수 있다 |
 | **가상 데이터** | 10,000명, 변수 6개 | 실제 고객 데이터는 변수끼리 얽혀 있어(소득과 나이, 부채와 카드 수) 군집이 더 뚜렷하고 SHAP 해석도 더 복잡해진다. [데이터셋](#데이터셋) 절의 공개 신용 데이터로 같은 파이프라인을 돌려 비교해 볼 수 있다 |
 
 ### 운영 모니터링과 재학습
 
-배포한 뒤에는 고객의 모습(분포)이 바뀐다. 모델은 학습 때의 세상만 알기 때문에, **무엇을 언제 확인하고 언제 다시 학습할지**를 미리 정해 둬야 한다. [`monitoring.py`](monitoring.py)로 '다음 달 신청 고객 2,000명'을 [`data_gen.py`](data_gen.py)와 같은 규칙으로 만들고, 숫자를 바꾼 4가지 시나리오에서 아래 규칙이 실제로 경보를 울리는지 시험했다([로그](logs/monitoring.log)).
+배포한 뒤에는 고객의 모습(분포)이 바뀐다. 모델은 학습 때의 세상만 알기 때문에, **무엇을 언제 확인하고 언제 다시 학습할지**를 미리 정해 둬야 한다. [`src/monitoring.py`](src/monitoring.py)로 '다음 달 신청 고객 2,000명'을 [`src/data_gen.py`](src/data_gen.py)와 같은 규칙으로 만들고, 숫자를 바꾼 4가지 시나리오에서 아래 규칙이 실제로 경보를 울리는지 시험했다([로그](logs/monitoring.log)).
 
 **모니터링 지표와 경보 기준**
 
@@ -498,12 +500,12 @@ Force Plot: [HTML](figures/force_approve.html), [PNG](figures/force_approve.png)
 ### 보너스 1. 인터랙티브 대시보드 (Streamlit)
 
 ```bash
-uv run streamlit run app.py
+uv run streamlit run src/app.py
 ```
 
 - 왼쪽에서 고객 정보 6개를 입력하면 **연체 예측 확률, 판정(0.5 이상 거절), 가까운 페르소나**가 나오고, 이유 상위 3개를 문장("6개월 연체 횟수 = 2 이(가) 연체 확률을 33.5%p 올렸습니다")과 Waterfall Plot으로 보여 준다.
 - 모델과 군집은 `artifacts/`에서 읽고, SHAP은 입력이 바뀔 때마다 TreeExplainer로 계산한다.
-- 브라우저 없이 [`check_app.py`](check_app.py)(Streamlit AppTest)로 3가지 입력을 넣어 점검했다([로그](logs/check_app.log)).
+- 브라우저 없이 [`src/check_app.py`](src/check_app.py)(Streamlit AppTest)로 3가지 입력을 넣어 점검했다([로그](logs/check_app.log)).
 
 | 입력 | 연체 예측 확률 | 판정 | 페르소나 | 가장 큰 이유 |
 |---|---|---|---|---|
@@ -515,7 +517,7 @@ uv run streamlit run app.py
 
 ### 보너스 2. 군집화 알고리즘 비교
 
-[`analysis_cluster_compare.py`](analysis_cluster_compare.py)에서 같은 고객 3,000명 표본(Hierarchical은 고객 쌍마다 거리를 저장해 메모리가 n²로 늘어서 표본 사용)에 세 방법을 적용했다.
+[`src/analysis_cluster_compare.py`](src/analysis_cluster_compare.py)에서 같은 고객 3,000명 표본(Hierarchical은 고객 쌍마다 거리를 저장해 메모리가 n²로 늘어서 표본 사용)에 세 방법을 적용했다.
 
 ![세 방법 비교](figures/compare_methods_pca.png)
 
@@ -537,18 +539,18 @@ uv run streamlit run app.py
 
 **언제 무엇을 쓰나**: 이 데이터처럼 덩어리가 없고 영업용 구역을 나누는 것이 목적이면 K-Means가 가장 안정적이고 해석하기 쉽다. 계층 구조(대분류 → 소분류)가 필요하거나 데이터가 작으면 Hierarchical, 밀도 차이가 뚜렷하거나 이상 고객을 골라내야 하면 DBSCAN이 맞다.
 
-## 평가 항목별 위치
+## 요구 사항별 위치
 
-`assignments/md/`에 A5-2 평가표 파일이 없어서, 명세의 최종 결과물·기능 요구 사항·과제 목표를 항목으로 삼았다.
+명세의 최종 결과물·기능 요구 사항·과제 목표마다 확인할 곳을 정리했다.
 
-| 평가 항목 (명세) | 확인할 곳 |
+| 요구 사항 (명세) | 확인할 곳 |
 |---|---|
-| `finance_data.csv`를 그대로 사용, 타겟 제외 | [`data_gen.py`](data_gen.py), [`logs/analysis_clustering.log`](logs/analysis_clustering.log) [1], [데이터 준비](#데이터-준비) |
-| K-Means 전 스케일링 | `analysis_clustering.py`의 `StandardScaler`, 로그 [1] |
+| `finance_data.csv`를 그대로 사용, 타겟 제외 | [`src/data_gen.py`](src/data_gen.py), [`logs/analysis_clustering.log`](logs/analysis_clustering.log) [1], [데이터 준비](#데이터-준비) |
+| K-Means 전 스케일링 | `src/analysis_clustering.py`의 `StandardScaler`, 로그 [1] |
 | Elbow + Silhouette로 K 선정 | [`figures/cluster_k_selection.png`](figures/cluster_k_selection.png), [최적 K 선정](#최적-k-선정) |
 | PCA 2차원 산점도 + Explained Variance | [`figures/cluster_pca_scatter.png`](figures/cluster_pca_scatter.png), [`figures/pca_explained_variance.png`](figures/pca_explained_variance.png) |
 | 군집 특징과 페르소나 | [군집 요약](#군집-요약), [페르소나 정의](#페르소나-정의), [`figures/cluster_profile_heatmap.png`](figures/cluster_profile_heatmap.png) |
-| Tree 모델 + TreeExplainer | `analysis_shap.py`의 `train_model()`, `shap.TreeExplainer` |
+| Tree 모델 + TreeExplainer | `src/analysis_shap.py`의 `train_model()`, `shap.TreeExplainer` |
 | Summary Plot PNG | [`figures/shap_summary.png`](figures/shap_summary.png), [Global SHAP 해석](#global-shap-해석) |
 | Local 승인/거절 Waterfall·Force | [`figures/shap_waterfall_reject.png`](figures/shap_waterfall_reject.png), [`figures/shap_waterfall_approve.png`](figures/shap_waterfall_approve.png), [`figures/force_reject.html`](figures/force_reject.html), [Local 사례 2건](#local-사례-2건) |
 | Dependence Plot PNG + 인사이트 2문장 이상 | `figures/shap_dependence_*.png` 3장, [Dependence Plot 인사이트](#dependence-plot-인사이트) |
@@ -558,7 +560,7 @@ uv run streamlit run app.py
 | (과제 목표) 거리 기반 군집 원리 | [STUDY 1단계](STUDY.md#1단계-거리와-스케일링), [STUDY 2단계](STUDY.md#2단계-k-means-군집화) |
 | (과제 목표) PC와 원래 변수의 차이 | [군집 요약](#군집-요약)의 PCA 그림 읽기, [`figures/pca_loadings.png`](figures/pca_loadings.png), [STUDY 4단계](STUDY.md#4단계-pca와-설명된-분산) |
 | (과제 목표) Feature Importance와 SHAP의 차이 | [트리 기본 중요도와 SHAP 비교](#트리-기본-중요도와-shap-비교), [`figures/importance_compare.png`](figures/importance_compare.png), 로그 [9] |
-| (과제 목표) 분포 변화 시 운영 대응 | [운영 모니터링과 재학습](#운영-모니터링과-재학습), [`monitoring.py`](monitoring.py), [`logs/monitoring.log`](logs/monitoring.log) |
+| (과제 목표) 분포 변화 시 운영 대응 | [운영 모니터링과 재학습](#운영-모니터링과-재학습), [`src/monitoring.py`](src/monitoring.py), [`logs/monitoring.log`](logs/monitoring.log) |
 | (과제 목표) Global과 Local의 차이 | [STUDY 8단계](STUDY.md#8단계-shap-그림-읽기--summary-waterfall-force-dependence) |
 | (과제 목표) 비기술자 전달 | [Local 사례 2건](#local-사례-2건)의 "고객에게 하는 설명", [STUDY 10단계](STUDY.md#10단계-결과를-비기술자에게-전하기) |
 | (보너스) 대시보드, 알고리즘 비교 | [보너스 과제](#보너스-과제) |
@@ -569,7 +571,7 @@ uv run streamlit run app.py
 
 ### 1. 데이터 준비
 
-- [x] Mission 23에서 생성한 `finance_data.csv` 파일을 그대로 사용한다. (명세 코드 그대로 `data_gen.py`)
+- [x] Mission 23에서 생성한 `finance_data.csv` 파일을 그대로 사용한다. (명세 코드 그대로 `src/data_gen.py`)
 - [x] 군집화 분석 시에는 타겟 변수(`credit_score`, `is_overdue`)를 제외하고 입력 변수만 사용한다.
 - [x] 전처리는 허용 범위에서만 한다. (스케일링만. 결측치 0개, 이상치는 확인 후 유지)
 
@@ -606,7 +608,7 @@ uv run streamlit run app.py
 
 ### 보너스
 
-- [x] `app.py` Streamlit 대시보드
+- [x] `src/app.py` Streamlit 대시보드
 - [x] DBSCAN과 Hierarchical Clustering을 적용하고 K-Means와 비교
 
 ## 데이터셋
@@ -614,7 +616,7 @@ uv run streamlit run app.py
 | 항목 | 내용 |
 |---|---|
 | 이름 | `finance_data.csv` (가상의 금융 고객 데이터) |
-| 출처 | 과제 명세 "[참고 사항] 데이터셋 확보 가이드"의 생성 코드 → [`data_gen.py`](data_gen.py) |
+| 출처 | 과제 명세 "[참고 사항] 데이터셋 확보 가이드"의 생성 코드 → [`src/data_gen.py`](src/data_gen.py) |
 | 라이선스 | 명세 코드로 만든 합성 데이터라 외부 라이선스가 없다. 실제 개인 정보가 없다 |
 | 규모 | 10,000행, 8컬럼 (입력 6개 + 타겟 2개), 결측치 0개 |
 | 연체 비율 | 12.01% (1,201명) |
@@ -647,10 +649,9 @@ uv run streamlit run app.py
 | **Dependence Plot 개수**: 결과물은 "1개 이상", 선택 기준은 "상위 1~2개 + 비즈니스 1개" | 선택 기준을 따라 3개 |
 | **버전 명시 파일**: "shap/scikit-learn 버전을txt에 명시"에서 파일 이름이 잘려 있다 | `requirements.txt`로 읽었다. `uv export`로 만들고 맨 위에 실행 확인 버전을 주석으로 적었다 |
 | **보너스 1의 "이탈 확률"**: 이 데이터의 분류 타겟은 연체 여부다 | **연체 예측 확률**로 읽었다 |
-| **Streamlit 허용 여부**: 허용 라이브러리 표에는 없지만 보너스 1이 Streamlit을 명시한다 | 보너스 1에만 쓴다(`app.py`, `check_app.py`). 필수 분석 스크립트는 Streamlit 없이 돈다 |
-| **노트북 vs 스크립트** | 둘 다 허용. 스크립트로 만들었다(`analysis_clustering.py`, `analysis_shap.py`). 결과는 `logs/`와 `figures/`에 남는다 |
+| **Streamlit 허용 여부**: 허용 라이브러리 표에는 없지만 보너스 1이 Streamlit을 명시한다 | 보너스 1에만 쓴다(`src/app.py`, `src/check_app.py`). 필수 분석 스크립트는 Streamlit 없이 돈다 |
+| **노트북 vs 스크립트** | 둘 다 허용. 스크립트로 만들었다(`src/analysis_clustering.py`, `src/analysis_shap.py`). 결과는 `logs/`와 `figures/`에 남는다 |
 | **데이터 저장 위치**: 이전 과제 관례는 `data/`, 명세 코드는 실행 폴더에 저장 | 명세 코드를 바꾸지 않으려고 맨 위 폴더에 둔다. `*.csv`는 git에서 제외 |
-| **평가표**: `assignments/md/`에 A5-2 평가표 파일이 없다 | 명세의 결과물·기능 요구 사항·과제 목표로 [평가 항목별 위치](#평가-항목별-위치)를 만들었다 |
 | **SHAP 단위**: 명세 예시는 "연체 횟수(+0.35)"처럼 단위를 말하지 않는다 | `predict_proba` **확률 단위**로 계산했다(Random Forest TreeExplainer의 기본). "+0.34 = 연체 확률 34%p 올림"으로 비기술자에게 바로 말할 수 있다 |
 
 ## 참고 자료

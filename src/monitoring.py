@@ -1,6 +1,6 @@
 """3단계: 운영 모니터링 시뮬레이션. 데이터 분포가 바뀌면(드리프트) 어떤 지표가 경보를 울리고, 재학습이 효과가 있는가?
 
-실행: uv run python monitoring.py   (analysis_shap.py를 먼저 실행해야 한다)
+실행: uv run python src/monitoring.py   (analysis_shap.py를 먼저 실행해야 한다)
 결과: logs/monitoring.log, figures/monitoring_psi.png, figures/monitoring_metrics.png
 
 생각 실험: 모델을 배포한 뒤 한 달마다 신청 고객 2,000명이 들어온다. data_gen.py와 같은 생성 규칙으로

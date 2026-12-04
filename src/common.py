@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # 저장소 맨 위 (이 파일은 src/ 안에 있다)
 DATA_PATH = ROOT / "finance_data.csv"
 FIG_DIR = ROOT / "figures"
 LOG_DIR = ROOT / "logs"
@@ -57,7 +57,7 @@ def setup_korean_font() -> None:
 
 def load_data() -> pd.DataFrame:
     if not DATA_PATH.exists():
-        sys.exit("finance_data.csv가 없습니다. 먼저 `uv run python data_gen.py`를 실행하세요.")
+        sys.exit("finance_data.csv가 없습니다. 저장소 맨 위 폴더에서 먼저 `uv run python src/data_gen.py`를 실행하세요.")
     return pd.read_csv(DATA_PATH)
 
 

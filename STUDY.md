@@ -18,7 +18,7 @@
 - [9단계: 다른 군집화 방법 — Hierarchical, DBSCAN (보너스)](#9단계-다른-군집화-방법--hierarchical-dbscan-보너스)
 - [10단계: 결과를 비기술자에게 전하기](#10단계-결과를-비기술자에게-전하기)
 - [11단계: 배포 뒤 — 드리프트 감시와 재학습](#11단계-배포-뒤--드리프트-감시와-재학습)
-- [평가 대비: 질문과 짧은 답](#평가-대비-질문과-짧은-답)
+- [복습: 질문과 짧은 답](#복습-질문과-짧은-답)
 - [추천 진행 방식](#추천-진행-방식)
 
 ---
@@ -29,9 +29,9 @@
 
 | 질문 | 방법 | 정답(라벨)이 필요한가 | 이 저장소 |
 |---|---|---|---|
-| 우리 고객은 **누구인가**? | 군집화 (K-Means) | 아니요 (비지도 학습) | `analysis_clustering.py` |
-| 이 고객에게 대출을 **줄까 말까**? | 분류 (Random Forest) | 예 (`is_overdue`) | `analysis_shap.py` 앞부분 |
-| **왜** 그렇게 판정했나? | SHAP | 모델만 있으면 됨 | `analysis_shap.py` 뒷부분 |
+| 우리 고객은 **누구인가**? | 군집화 (K-Means) | 아니요 (비지도 학습) | `src/analysis_clustering.py` |
+| 이 고객에게 대출을 **줄까 말까**? | 분류 (Random Forest) | 예 (`is_overdue`) | `src/analysis_shap.py` 앞부분 |
+| **왜** 그렇게 판정했나? | SHAP | 모델만 있으면 됨 | `src/analysis_shap.py` 뒷부분 |
 
 **비유**: 반 학생 40명을 성격이 비슷한 모둠으로 나누는 것이 군집화(정답이 없다), 시험 합격/불합격을 맞히는 것이 분류(정답이 있다), "이 학생은 수학 점수 때문에 불합격 예측이 나왔다"고 말해 주는 것이 SHAP이다.
 
@@ -41,7 +41,7 @@
 
 ## 1단계: 거리와 스케일링
 
-코드: `analysis_clustering.py`의 `StandardScaler`
+코드: `src/analysis_clustering.py`의 `StandardScaler`
 
 군집화는 "가까운 고객끼리 묶기"다. 가까운지 먼지는 **거리**로 잰다.
 
@@ -66,7 +66,7 @@
 
 ## 2단계: K-Means 군집화
 
-코드: `analysis_clustering.py`의 `fit_final()`
+코드: `src/analysis_clustering.py`의 `fit_final()`
 
 **알고리즘 (4줄)**
 
@@ -89,7 +89,7 @@
 
 ## 3단계: K 고르기 — Elbow와 Silhouette
 
-코드: `analysis_clustering.py`의 `k_search()`, 그림 [`figures/cluster_k_selection.png`](figures/cluster_k_selection.png)
+코드: `src/analysis_clustering.py`의 `k_search()`, 그림 [`figures/cluster_k_selection.png`](figures/cluster_k_selection.png)
 
 ### Elbow Method
 
@@ -122,7 +122,7 @@ K를 늘리면 Inertia는 **항상** 줄어든다(K = 고객 수이면 0). 그�
 
 ## 4단계: PCA와 설명된 분산
 
-코드: `analysis_clustering.py`의 `plot_pca()`, 그림 [`figures/cluster_pca_scatter.png`](figures/cluster_pca_scatter.png), [`figures/pca_loadings.png`](figures/pca_loadings.png)
+코드: `src/analysis_clustering.py`의 `plot_pca()`, 그림 [`figures/cluster_pca_scatter.png`](figures/cluster_pca_scatter.png), [`figures/pca_loadings.png`](figures/pca_loadings.png)
 
 변수가 6개면 6차원이라 그림으로 못 그린다. PCA(주성분 분석)는 **정보(퍼짐)가 가장 많이 남는 방향**으로 새 축을 만들어, 그중 앞의 2개 축(PC1, PC2)에 점을 찍는다.
 
@@ -142,7 +142,7 @@ K를 늘리면 Inertia는 **항상** 줄어든다(K = 고객 수이면 0). 그�
 
 ## 5단계: 페르소나 만들기
 
-코드: `analysis_clustering.py`의 `profile_clusters()`, `name_personas()`, 그림 [`figures/cluster_profile_heatmap.png`](figures/cluster_profile_heatmap.png)
+코드: `src/analysis_clustering.py`의 `profile_clusters()`, `name_personas()`, 그림 [`figures/cluster_profile_heatmap.png`](figures/cluster_profile_heatmap.png)
 
 페르소나는 "이 무리를 대표하는 가상의 고객 한 명"이다. 군집마다 변수 평균을 **전체 평균과 비교**해 튀는 특징을 찾는다.
 
@@ -154,7 +154,7 @@ K를 늘리면 Inertia는 **항상** 줄어든다(K = 고객 수이면 0). 그�
 
 ## 6단계: 분류 모델 — Random Forest
 
-코드: `analysis_shap.py`의 `train_model()`
+코드: `src/analysis_shap.py`의 `train_model()`
 
 | 개념 | 뜻 | 숫자 예시 |
 |---|---|---|
@@ -173,7 +173,7 @@ K를 늘리면 Inertia는 **항상** 줄어든다(K = 고객 수이면 0). 그�
 
 ## 7단계: SHAP의 아이디어 — 공을 나누는 방법
 
-코드: `analysis_shap.py`의 `shap.TreeExplainer`
+코드: `src/analysis_shap.py`의 `shap.TreeExplainer`
 
 SHAP은 게임 이론의 **Shapley 값**에서 왔다. "팀이 번 상금을 선수마다 공정하게 나누는 법"이다.
 
@@ -202,7 +202,7 @@ SHAP은 게임 이론의 **Shapley 값**에서 왔다. "팀이 번 상금을 선
 
 **SHAP과 다른 "중요도"는 무엇이 다른가**
 
-코드: `analysis_shap.py`의 `importance_compare()`, 결과: README [트리 기본 중요도와 SHAP 비교](README.md#트리-기본-중요도와-shap-비교)
+코드: `src/analysis_shap.py`의 `importance_compare()`, 결과: README [트리 기본 중요도와 SHAP 비교](README.md#트리-기본-중요도와-shap-비교)
 
 같은 질문 "어떤 변수가 중요한가"에 세 가지 다른 자로 답한다. 반 친구 중 누가 축구팀에 중요한지 재는 방법에 비유하면:
 
@@ -236,7 +236,7 @@ MDI는 학습 데이터에서 센 것이라 우연한 분기까지 점수를 받
 
 ## 9단계: 다른 군집화 방법 — Hierarchical, DBSCAN (보너스)
 
-코드: `analysis_cluster_compare.py`
+코드: `src/analysis_cluster_compare.py`
 
 | 방법 | 원리 | 장점 | 약점 | 잘 맞는 데이터 |
 |---|---|---|---|---|
@@ -265,7 +265,7 @@ MDI는 학습 데이터에서 센 것이라 우연한 분기까지 점수를 받
 
 ## 11단계: 배포 뒤 — 드리프트 감시와 재학습
 
-코드: [`monitoring.py`](monitoring.py), 결과: README [운영 모니터링과 재학습](README.md#운영-모니터링과-재학습)
+코드: [`src/monitoring.py`](src/monitoring.py), 결과: README [운영 모니터링과 재학습](README.md#운영-모니터링과-재학습)
 
 모델은 학습할 때 본 세상만 안다. 세상이 바뀌는 방식은 두 가지다.
 
@@ -294,7 +294,7 @@ MDI는 학습 데이터에서 센 것이라 우연한 분기까지 점수를 받
 
 ---
 
-## 평가 대비: 질문과 짧은 답
+## 복습: 질문과 짧은 답
 
 | 질문 | 짧은 답 | 근거 |
 |---|---|---|
@@ -315,10 +315,10 @@ MDI는 학습 데이터에서 센 것이라 우연한 분기까지 점수를 받
 
 ## 추천 진행 방식
 
-1. `uv run python data_gen.py` → `finance_data.csv`를 열어 행 몇 개를 직접 본다.
-2. `uv run python analysis_clustering.py` → 로그의 [2]~[5]를 읽으며 3단계, 5단계를 다시 본다.
+1. `uv run python src/data_gen.py` → `finance_data.csv`를 열어 행 몇 개를 직접 본다.
+2. `uv run python src/analysis_clustering.py` → 로그의 [2]~[5]를 읽으며 3단계, 5단계를 다시 본다.
 3. `figures/cluster_pca_scatter.png`와 `figures/pca_loadings.png`를 나란히 놓고 4단계의 "주의"를 확인한다.
-4. `uv run python analysis_shap.py` → 로그의 "덧셈 검산"을 손으로 한 번 따라 계산해 본다(거절 케이스 기준값 + SHAP 6개).
-5. `uv run streamlit run app.py`에서 연체 횟수를 0 → 1 → 2로 올리며 Waterfall이 어떻게 바뀌는지 본다. Dependence Plot의 계단과 비교한다.
-6. `uv run python analysis_cluster_compare.py` → K-Means와 Ward가 같은 고위험군을 찾는지 본다.
-7. `uv run python monitoring.py` → 로그 [2]에서 시나리오 C가 왜 경보 없이 지나가는지 11단계와 함께 본다.
+4. `uv run python src/analysis_shap.py` → 로그의 "덧셈 검산"을 손으로 한 번 따라 계산해 본다(거절 케이스 기준값 + SHAP 6개).
+5. `uv run streamlit run src/app.py`에서 연체 횟수를 0 → 1 → 2로 올리며 Waterfall이 어떻게 바뀌는지 본다. Dependence Plot의 계단과 비교한다.
+6. `uv run python src/analysis_cluster_compare.py` → K-Means와 Ward가 같은 고위험군을 찾는지 본다.
+7. `uv run python src/monitoring.py` → 로그 [2]에서 시나리오 C가 왜 경보 없이 지나가는지 11단계와 함께 본다.

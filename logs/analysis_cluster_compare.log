@@ -47,4 +47,4 @@
   DBSCAN의 Silhouette은 군집이 1개라 계산할 수 없다(NaN). 노이즈는 Silhouette 계산에서 뺀다.
 
   그림 저장: figures/compare_methods_pca.png
-완료 (4초)
+완료 (3초)

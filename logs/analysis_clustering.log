@@ -110,4 +110,4 @@ cluster
   그림 저장: figures/cluster_profile_heatmap.png
   저장: artifacts/clustering.joblib (scaler, kmeans, pca, 페르소나 이름, 군집 번호)
 
-완료 (129초)
+완료 (241초)

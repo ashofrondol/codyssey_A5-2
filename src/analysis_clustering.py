@@ -1,6 +1,6 @@
 """1단계: 고객 군집화 (스케일링 → K 선정 → K-Means → PCA 시각화 → 페르소나).
 
-실행: uv run python analysis_clustering.py
+실행: uv run python src/analysis_clustering.py
 결과: logs/analysis_clustering.log, figures/cluster_*.png, figures/pca_*.png,
       artifacts/clustering.joblib (analysis_shap.py와 app.py가 읽는다)
 """

@@ -1,6 +1,6 @@
 """보너스 2: K-Means와 Hierarchical(Agglomerative, Ward), DBSCAN 비교.
 
-실행: uv run python analysis_cluster_compare.py   (analysis_clustering.py를 먼저 실행해야 한다)
+실행: uv run python src/analysis_cluster_compare.py   (analysis_clustering.py를 먼저 실행해야 한다)
 결과: logs/analysis_cluster_compare.log, figures/compare_*.png
 """
 from __future__ import annotations
