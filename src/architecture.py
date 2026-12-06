@@ -60,7 +60,7 @@ def pipeline(df, clus, m, base, test_n):
     box(ax, xs[2], top, W, H, f"K-Means (K={km.n_clusters})",
         f"중심 {km.n_clusters}개를 두고\n배정 ↔ 이동 반복\n({km.n_iter_}번 만에 멈춤)", "#e3eef6")
     box(ax, xs[3], top, W, H, "페르소나 4개", "군집별 평균을 보고\n이름을 붙임\n(실제 연체율 2.9~38.9%)", "#fbe9d0")
-    ax.add_patch(FancyBboxPatch((xs[2], 5.0), W, 0.42, boxstyle="round,pad=0.02,rounding_size=0.03",
+    ax.add_patch(FancyBboxPatch((xs[2] - 0.4, 5.0), W + 0.8, 0.42, boxstyle="round,pad=0.02,rounding_size=0.03",
                                 fc="#ffffff", ec="#333333", lw=0.8))
     ax.text(xs[2] + W / 2, 5.21, f"PCA 6차원 → 2차원 ({evr.sum():.1f}%), 그림용", ha="center", va="center", fontsize=8)
     for x in xs[:3]:
@@ -191,6 +191,9 @@ def forest_demo(df, rf, test):
     ax = fig.add_axes([0.0, 0.0, 0.64, 0.92])
     plot_tree(t0, max_depth=2, feature_names=[KOR[f] for f in FEATURES], class_names=["정상", "연체"],
               filled=True, impurity=True, proportion=True, rounded=True, fontsize=8, ax=ax, precision=2)
+    for t in ax.texts:  # 기본 여백이 좁아 글자가 칸 테두리에 닿으므로 여백을 넓힌다
+        if t.get_bbox_patch() is not None:
+            t.get_bbox_patch().set_boxstyle("round", pad=0.9)
     ax.set_title("나무 1그루의 위쪽 3층 (실제로는 깊이 최대 8까지 내려감)\n각 칸: 질문, 지니 불순도, 고객 비율, [정상, 연체] 무게 비율", fontsize=10)
     ax = fig.add_axes([0.69, 0.12, 0.3, 0.72])
     ax.hist(per_tree, bins=25, color="#66a182", edgecolor="white")

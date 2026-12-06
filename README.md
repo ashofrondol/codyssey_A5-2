@@ -163,6 +163,8 @@ codyssey_A5-2/
 
 라이브러리 한 줄(`KMeans().fit()`, `RandomForestClassifier().fit()`, `shap.TreeExplainer()`) 안에서 실제로 무슨 계산이 일어나는지, **이 과제의 데이터와 학습한 모델로** 그렸다. 그림은 [`src/architecture.py`](src/architecture.py)가 만들고 숫자는 [`logs/architecture.log`](logs/architecture.log)에 있다.
 
+모델마다 끝에 **원 논문에서** 칸을 두었다. 원 논문의 문장을 영어 그대로 옮기고(따옴표 안은 원문, 괄호 안은 위치), 아래에 우리말 뜻과 이 과제에서 어떻게 나타나는지를 적었다. 오래된 논문은 스캔본이라 수식 기호가 깨진 곳이 있어, 정의를 옮길 때는 기호만 표준 표기로 바꿨다. 논문 목록은 [참고 자료](#참고-자료)에 있다.
+
 ### 전체 구조
 
 ![전체 구조](figures/arch_pipeline.png)
@@ -191,12 +193,46 @@ codyssey_A5-2/
 
 **숫자로 보는 핵심**: 처음 한 번의 이동에서 inertia가 약 20,000 줄고, 나머지 76번은 다 합쳐 1,353만 줄었다. 경계가 넓은 데이터(Silhouette 0.13)라 경계 고객이 몇 명씩 옆 무리로 옮겨 가며 중심이 천천히 미끄러진다. 또 이 시작점의 최종 44,127은 분석에 쓴 결과(43,140)보다 크다. **K-Means는 시작점에 따라 다른 답(지역 최소)에 멈춘다**. sklearn이 시작점을 10번 바꿔 가장 좋은 것을 고르는 이유다([실제 프레임워크와 비교](#실제-프레임워크와-비교)).
 
+#### 원 논문에서: Lloyd (1982), "Least squares quantization in PCM"
+
+sklearn `KMeans`가 실제로 돌리는 알고리즘(`algorithm="lloyd"`)의 출처다. 원래는 전화 음성 신호를 몇 개의 값으로 줄여 보낼 때(PCM) 오차를 가장 작게 만드는 방법을 찾은 논문이다. 1957년 Bell 연구소 내부 문서로 돌다가 1982년에 출판됐다. 1차원(전압 축)을 몇 개의 구간으로 나누고 구간마다 대표값을 하나 정하는 문제인데, **구간 = 군집, 대표값 = 중심, 잡음 전력 = inertia**로 바꿔 읽으면 K-Means와 같다. ("k-means"라는 이름은 MacQueen(1967)이 붙였다.)
+
+> "In an optimum scheme the {q_α} will be centers of mass of the corresponding {Q_α}, (14), and the {x_α} will lie midway between adjacent {q_α}, (17)." (Section VI, p. 131)
+
+최적인 상태에서는 두 조건이 함께 성립한다. 대표값 q는 자기 구간 Q의 **무게중심**이고(K-Means의 "이동"), 구간 경계 x는 이웃한 두 대표값의 **한가운데**에 있다. 경계가 한가운데라는 것은 모든 점이 **더 가까운 대표값 쪽**에 속한다는 뜻이다(K-Means의 "배정").
+
+> "We continue in this way, imposing conditions (14) and (17) alternately." (Section VI, p. 132)
+>
+> "This step does not increase the noise" (Section VI, p. 132)
+
+두 조건을 **번갈아** 맞추는 것이 K-Means의 반복이고, 어느 단계도 잡음(inertia)을 늘리지 않는다. 위 실험에서 inertia가 65,479 → 45,480 → 44,958 → … → 44,127로 한 번도 늘지 않은 이유다.
+
+> "Moreover, among the stationary points there may be several local minima, only one of which is the sought absolute minimum of N(p)." (Section VI, p. 131)
+
+두 조건을 다 만족해 더 움직이지 않는 지점(정지점)이 여러 개 있을 수 있고, 그중 하나만 진짜 최소다. 시작점 seed 3이 44,127에서 멈추고 분석 결과는 43,140인 것이 이것이다. 원 논문도 진짜 최소를 보장하는 조건은 찾지 못했다고 적었고, 그래서 sklearn은 시작점을 여러 번(`n_init=10`) 바꿔 가장 작은 것을 고른다.
+
 ### PCA: 축을 돌려 퍼짐이 큰 방향을 먼저 세운다
 
 ![PCA](figures/arch_pca.png)
 
 - **①②는 설명용 예시**다. 서로 상관이 0.73인 연소득과 신용 점수(표준화)를 그리면 점이 대각선으로 길게 퍼진다. PCA는 가장 길게 퍼진 대각선 방향(두 변수를 0.707 : 0.707로 섞은 방향)을 PC1로 세운다. 축을 돌리면 PC1 하나가 퍼짐의 **86.4%**를 담는다. 두 숫자를 하나로 줄여도 정보가 거의 안 빠진다.
 - **③은 이 과제의 실제 입력 6개**다. 변수끼리 상관이 거의 0이라 어느 방향으로 돌려도 퍼짐이 고르다: 17.5, 17.1, 16.7, 16.5, 16.2, 16.0%. 모두 1/6 = 16.7% 근처다. 그래서 2차원 그림이 34.6%만 보여 주고, 군집이 겹쳐 보인다([군집 요약](#군집-요약)).
+
+#### 원 논문에서: Pearson (1901), "On lines and planes of closest fit to systems of points in space"
+
+PCA의 출발점이 된 논문이다. 점들에 "가장 잘 맞는" 직선이나 평면을 찾는 문제로 시작한다.
+
+> "Of course the term "best fit" is really arbitrary; but a good fit will clearly be obtained if we make the sum of the squares of the perpendiculars from the system of points upon the line or plane a minimum." (p. 560)
+
+"가장 잘 맞는다"를 **점에서 직선까지 수직 거리의 제곱 합이 가장 작다**로 정했다. 보통의 회귀(y를 x로 예측)는 세로 거리만 재서 y만 특별 취급하지만, 이 방법은 두 변수를 대등하게 본다. 점에서 중심까지 거리의 제곱 = (직선 방향 성분)² + (수직 거리)²이고 왼쪽은 고정이므로, 수직 거리 합을 줄이는 것은 **직선 방향으로 펼쳐진 퍼짐(분산)을 키우는 것**과 같다. 오늘날 "분산이 가장 큰 방향"이라는 설명과 같은 말이다.
+
+> "Thus the best-fitting straight line for the system of points coincides in direction with the major axis of the correlation ellipse" (p. 565)
+
+가장 잘 맞는 직선은 점구름이 만드는 타원의 **긴 축** 방향이다. ①에서 상관 0.73인 점구름이 대각선으로 길쭉하게 퍼지고, PC1이 그 긴 대각선을 따라가는 것이 이것이다.
+
+> "Physically the axes of the correlation type-ellipse are the directions of independent or uncorrelated variation." (p. 566)
+
+타원의 축들은 서로 **상관없이** 움직이는 방향이다. 그래서 PCA로 돌린 축(PC1, PC2, …)끼리는 상관이 0이다. 거꾸로, ③처럼 원래 입력 6개가 이미 서로 상관이 거의 없으면 돌려도 새로 얻을 것이 없어 퍼짐이 16~17.5%로 고르게 나뉜다. ("주성분(principal component)"이라는 이름과 분산을 최대로 하는 정식화는 Hotelling(1933)이 붙였다.)
 
 ### Random Forest: 나무 200그루의 확률을 평균한다
 
@@ -205,6 +241,28 @@ codyssey_A5-2/
 - **나무 한 그루 = 예/아니요 질문의 사다리**. 첫 번째 나무의 맨 위 질문은 "연소득 ≤ 4,442.5만원?"이다. "예"로 가면 연체 무게 비율이 0.5 → 0.71로, "아니요"로 가면 0.19로 갈린다. 지니 불순도(섞인 정도, 0.5면 반반) 0.5가 한 번의 질문으로 0.41과 0.31로 줄었다. 나무는 이런 질문을 깊이 8까지(잎 116개) 반복한다.
 - **나무마다 다르게 만드는 두 장치**: (1) 학습 고객 8,000명을 복원 추출로 다시 뽑아 나무마다 조금씩 다른 데이터로 학습하고, (2) 질문할 때마다 변수 6개 중 √6 ≈ 2개만 후보로 본다. 그래서 200그루의 맨 위 질문이 연소득 64그루, 연체 횟수 63그루, 부채 비율 39그루, 소비 점수 16그루, 나이 14그루, 카드 수 4그루로 나뉜다. 첫 번째 나무 2층에 "나이 ≤ 45.5?"가 나온 것도 후보가 2개뿐이라서다. 이런 우연한 질문은 200그루를 평균하면서 묻힌다.
 - **최종 확률 = 200그루의 확률 평균**. 고객 #861에게 200그루가 낸 연체 확률은 0.000에서 1.000까지 흩어지고, 150그루가 0.5 이상이라고 답했다. 평균 **0.6494**가 `predict_proba`의 값과 정확히 같다. 한 그루는 틀려도 다수가 맞으면 평균이 맞는다.
+
+#### 원 논문에서: Breiman (2001), "Random Forests"
+
+> "A random forest is a classifier consisting of a collection of tree-structured classifiers {h(x,Θ_k), k=1, ...} where the {Θ_k} are independent identically distributed random vectors and each tree casts a unit vote for the most popular class at input x." (Definition 1.1)
+
+랜덤 포레스트는 나무 여러 그루의 모음이고, Θ_k는 나무 k를 만들 때 쓴 **무작위성**(어떤 고객을 뽑았는지, 어떤 변수를 후보로 봤는지)이다. 나무마다 서로 독립인 무작위성으로 만든다. 원 논문은 나무마다 **1표씩 다수결**로 정하지만, sklearn은 나무마다 낸 **확률을 평균**한다. 위에서 200그루 확률의 평균 0.6494가 `predict_proba`와 정확히 같았던 것이 이 방식이다.
+
+> "Each new training set is drawn, with replacement, from the original training set. Then a tree is grown on the new training set using random feature selection. The trees grown are not pruned." (Section 3.1)
+
+두 가지 무작위성을 함께 쓴다. 학습 데이터를 **복원 추출**로 다시 뽑고(bagging), 그 데이터로 나무를 키울 때 **변수를 무작위로** 고른다. 원 논문은 나무를 가지치기 없이 끝까지 키웠지만, 이 과제는 GridSearchCV로 고른 **깊이 8, 잎 10명 이상**으로 제한했다. 다른 점이다.
+
+> "The simplest random forest with random features is formed by selecting at random, at each node, a small group of input variables to split on." (Section 4)
+
+질문(가지)마다 변수 몇 개만 무작위로 후보로 본다. Breiman은 후보 수 F로 1과 int(log₂M + 1)을 써 봤다. 변수 M = 6이면 3개다. sklearn의 기본값은 √M이라 이 과제는 int(√6) = 2개를 본다.
+
+> "This result explains why random forests do not overfit as more trees are added, but produce a limiting value of the generalization error." (Section 2.1)
+
+나무 수를 늘리면 오차가 한 값으로 **수렴**할 뿐 과적합으로 나빠지지 않는다. 그래서 나무 수(200)는 "많을수록 안전하고 시간만 더 든다"는 설정이다.
+
+> "It shows that the two ingredients involved in the generalization error for random forests are the strength of the individual classifiers in the forest, and the correlation between them in terms of the raw margin functions." (Section 2.2, Theorem 2.3 다음)
+
+정리 2.3의 오차 상한 PE* ≤ ρ̄(1 − s²)/s²에서 s는 나무 하나하나가 얼마나 잘 맞히는지(강도), ρ̄는 나무끼리 얼마나 닮았는지(평균 상관)다. 나무가 **서로 덜 닮을수록** 오차 상한이 내려간다. 변수 후보를 2개로 줄인 덕분에 200그루의 맨 위 질문이 연소득 64, 연체 횟수 63, 부채 비율 39, … 로 나뉜 것이 나무끼리의 상관을 낮추는 장치다.
 
 ### SHAP: 기준값에서 출발해 변수 하나씩 기여를 더한다
 
@@ -216,12 +274,61 @@ codyssey_A5-2/
 
 TreeExplainer는 나무마다 "이 변수를 모르면 어느 가지로 갈지"를 학습 때 각 가지로 간 고객 비율로 나눠 계산한다. 변수 6개의 모든 조합(2⁶ = 64가지)을 하나씩 돌리지 않고 나무 길을 따라가며 한 번에 정확한 값을 얻는다([STUDY 7단계](STUDY.md#7단계-shap의-아이디어--공을-나누는-방법)의 상금 나누기와 같은 값).
 
+#### 원 논문에서: Lundberg & Lee (2017), Lundberg 외 (2020)
+
+> "Additive feature attribution methods have an explanation model that is a linear function of binary variables: g(z′) = φ₀ + Σᵢ₌₁ᴹ φᵢz′ᵢ" (Lundberg & Lee 2017, Section 2, Definition 1)
+
+설명을 **덧셈 하나**로 쓴다. z′ᵢ는 변수 i를 "안다(1) / 모른다(0)", φ₀는 아무것도 모를 때의 값(기준값 0.500), φᵢ는 변수 i의 기여다. 위 그림의 막대 하나하나가 φᵢ다.
+
+> "The explanation model g(x′) matches the original model f(x) when x = hx(x′)." (Section 3, Property 1 (Local accuracy))
+
+모든 변수를 알 때의 설명 합은 **모델의 실제 출력과 같아야 한다**. 고객 #861의 0.500 + 0.149 = 0.649가 `predict_proba`와 같은 것이 이 성질이다. 나머지 두 성질은 **missingness**(없는 변수의 기여는 0)와 **consistency**(모델이 어떤 변수에 더 기대도록 바뀌면 그 변수의 기여는 줄지 않는다)다.
+
+> "Theorem 1 Only one possible explanation model g follows Definition 1 and satisfies Properties 1, 2, and 3" (Section 3)
+
+이 세 성질을 모두 지키는 덧셈 설명은 **하나뿐**이고, 그것이 게임 이론의 Shapley 값이다(변수를 넣는 모든 순서에 대해 그 변수가 더한 몫을 평균한 값, [STUDY 7단계](STUDY.md#7단계-shap의-아이디어--공을-나누는-방법)의 상금 나누기).
+
+> "These are the Shapley values of a conditional expectation function of the original model" (Section 4), 여기서 fx(z′) = f(hx(z′)) = E[f(z) | z_S]
+
+"변수를 모른다"를 **그 변수에 대해 평균을 낸다**로 정의한다. 아는 변수 S만 고정하고 나머지는 평균한 예측값이 E[f(z) | z_S]다.
+
+> "Algorithm 1 finds E[f(x) | xS] by recursively following the decision path for x if the split feature is in S, and taking the weighted average of both branches if the split feature is not in S." (Lundberg 외 2020, Methods 10.1.1)
+
+나무에서 이 평균을 내는 방법이다. 아는 변수로 묻는 가지는 고객의 값대로 따라가고, **모르는 변수로 묻는 가지는 양쪽을 다 가서** 학습 때 각 가지로 간 고객 비율(cover)로 가중 평균한다. 이 과제는 `shap.TreeExplainer(model)`처럼 배경 데이터를 주지 않으므로 shap이 바로 이 방식(`tree_path_dependent`)을 쓴다.
+
+> "Letting T be the number of trees, D the maximum depth of any tree, and L the number of leaves, Tree SHAP has worst case complexity of O(TLD2). This represents an exponential complexity improvement over previous exact Shapley methods, which would have a complexity of O(TLM2M), where M is the number of input features." (Lundberg 외 2020, Methods 10.1)
+
+Shapley 값을 정의대로 구하면 변수 조합 2ᴹ개를 모두 돌아야 하지만, 나무 길을 따라가며 계산하면 변수 수 M이 지수로 들어가지 않는다. 이 과제에 넣으면 T = 200, L ≈ 102, D = 8, M = 6이라 TLD² ≈ 131만, TLM2ᴹ ≈ 783만으로 약 6배 차이다. 변수가 6개뿐이라 차이가 작지만, 변수가 30개면 M2ᴹ/D² ≈ 5억 배가 된다.
+
 ### DBSCAN과 Hierarchical: 다른 방식으로 묶는다
 
 ![DBSCAN과 Hierarchical](figures/arch_dbscan_hierarchical.png)
 
-- **DBSCAN (왼쪽, 고객 120명 × 연소득·부채 비율 2개)**: 반지름 0.35 원 안에 이웃이 4명 이상이면 "핵심"(75명), 핵심의 원 안에는 있지만 스스로는 핵심이 아니면 "경계"(16명), 어디에도 안 들면 "노이즈"(29명)다. 핵심끼리 원이 겹치면 한 군집으로 이어 붙여 5개 군집이 생겼다. K를 미리 정하지 않는다.
+- **DBSCAN (왼쪽, 고객 120명 × 연소득·부채 비율 2개)**: 반지름 0.35 원 안에 자기 자신을 포함해 4명 이상이 있으면 "핵심"(75명), 핵심의 원 안에는 있지만 스스로는 핵심이 아니면 "경계"(16명), 어디에도 안 들면 "노이즈"(29명)다. 핵심끼리 원이 겹치면 한 군집으로 이어 붙여 5개 군집이 생겼다. K를 미리 정하지 않는다.
 - **Hierarchical Ward (오른쪽, 고객 12명 × 입력 6개)**: 처음엔 12명이 각자 무리다. 합쳤을 때 무리 안 퍼짐이 가장 적게 늘어나는 두 무리를 하나씩 합친다. 첫 번째 합침의 높이 1.43, 마지막(11번째) 6.17. 빨간 선에서 자르면 4무리가 된다. 전체 데이터 결과는 [보너스 2](#보너스-2-군집화-알고리즘-비교)에 있다.
+
+#### 원 논문에서: Ester 외 (1996), DBSCAN
+
+> "The key idea is that for each point of a cluster the neighborhood of a given radius has to contain at least a minimum number of points, i.e. the density in the neighborhood has to exceed some threshold." (Section 3, p. 227)
+
+군집 안의 점 주변(반지름 Eps)에는 점이 일정 수(MinPts) 이상 있어야 한다. 즉 군집은 **빽빽한 곳**이다. 논문의 정의를 옮기면 다음과 같다(스캔본의 기호가 깨져 표준 표기로 옮겼다).
+
+| 정의 | 내용 | 이 과제 예시 (위 왼쪽 그림) |
+|---|---|---|
+| Definition 1 (Eps-neighborhood, p. 227) | N_Eps(p) = {q ∈ D ∣ dist(p, q) ≤ Eps} | 반지름 0.35 원 |
+| Definition 2 (directly density-reachable, p. 228) | p ∈ N_Eps(q)이고 \|N_Eps(q)\| ≥ MinPts ("core point condition") | `min_samples=4` |
+| Definition 5 (cluster, p. 228) | 밀도로 이어지는 점을 모두 포함하고(Maximality), 안의 점끼리는 모두 밀도로 연결된다(Connectivity) | 군집 5개 |
+| Definition 6 (noise, p. 228) | 어느 군집에도 속하지 않는 점 | 노이즈 29명 |
+
+N_Eps(q)에는 q 자신도 들어간다(자기와의 거리 0 ≤ Eps). sklearn의 `min_samples`도 같아서 문서에 "This includes the point itself"라고 적혀 있다. 그래서 위 그림의 "핵심"은 **자기 자신을 포함해** 원 안에 4명 이상인 고객이다.
+
+> "Therefore, we eliminate the parameter MinPts by setting it to 4 for all databases (for 2-dimensional data)." (Section 4.2, p. 230)
+
+2차원 데이터에는 MinPts = 4로 충분하다고 했다. 위 2차원 예시의 `min_samples=4`가 이 값이다. Eps는 점마다 4번째로 가까운 이웃까지의 거리를 정렬한 그래프(sorted k-dist graph)에서 고르고, 노이즈 비율을 짐작할 수 있으면 그 비율로 경계를 정하자고 제안했다. [보너스 2](#보너스-2-군집화-알고리즘-비교)에서 6차원 데이터에 `min_samples=12`(2 × 변수 6개)를 쓰고 k-거리의 90% 지점을 eps로 고른 것(노이즈를 약 10%로 본 것)이 이 방법을 따른 것이다.
+
+#### 원 논문에서: Ward (1963), "Hierarchical Grouping to Optimize an Objective Function"
+
+Ward는 무리를 합칠 때마다 잃는 정보를 목적 함수로 두고, 그 손실이 **가장 작은 두 무리를 합치는** 방법을 제안했다. 목적 함수로 무리 안 오차 제곱합(퍼짐)을 쓴 것이 오늘날 "Ward 연결"(`linkage="ward"`)이다. 이 논문은 공개된 원문을 구하지 못해 문장을 직접 인용하지 않았다.
 
 ## 인사이트 리포트
 
@@ -818,6 +925,12 @@ uv run --with xgboost --with lightgbm python src/framework_compare.py
 ## 참고 자료
 
 - 과제 명세: [docs/A5-2.pdf](docs/A5-2.pdf)
+- S. P. Lloyd, [Least squares quantization in PCM](https://doi.org/10.1109/TIT.1982.1056489), IEEE Trans. Information Theory 28(2), 129–137, 1982 — K-Means (Lloyd 알고리즘)
+- J. MacQueen, [Some methods for classification and analysis of multivariate observations](https://projecteuclid.org/euclid.bsmsp/1200512992), 5th Berkeley Symposium, 281–297, 1967 — "k-means"라는 이름
+- K. Pearson, [On lines and planes of closest fit to systems of points in space](https://doi.org/10.1080/14786440109462720), Philosophical Magazine 2(11), 559–572, 1901 — PCA
+- H. Hotelling, Analysis of a complex of statistical variables into principal components, J. Educational Psychology 24, 417–441, 1933 — PCA ("주성분")
+- L. Breiman, [Random Forests](https://doi.org/10.1023/A:1010933404324), Machine Learning 45, 5–32, 2001 ([저자 공개본](https://www.stat.berkeley.edu/~breiman/randomforest2001.pdf), 절 번호는 이 판 기준) — Random Forest
+- J. H. Ward Jr., [Hierarchical Grouping to Optimize an Objective Function](https://doi.org/10.1080/01621459.1963.10500845), JASA 58(301), 236–244, 1963 — Hierarchical (Ward)
 - S. M. Lundberg, S.-I. Lee, [A Unified Approach to Interpreting Model Predictions](https://arxiv.org/abs/1705.07874), NeurIPS 2017 — SHAP
 - S. M. Lundberg 외, [From local explanations to global understanding with explainable AI for trees](https://www.nature.com/articles/s42256-019-0138-9), Nature Machine Intelligence 2020 — TreeExplainer
 - [SHAP 문서](https://shap.readthedocs.io/)
