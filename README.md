@@ -324,7 +324,9 @@ N_Eps(q)에는 q 자신도 들어간다(자기와의 거리 0 ≤ Eps). sklearn�
 
 > "Therefore, we eliminate the parameter MinPts by setting it to 4 for all databases (for 2-dimensional data)." (Section 4.2, p. 230)
 
-2차원 데이터에는 MinPts = 4로 충분하다고 했다. 위 2차원 예시의 `min_samples=4`가 이 값이다. Eps는 점마다 4번째로 가까운 이웃까지의 거리를 정렬한 그래프(sorted k-dist graph)에서 고르고, 노이즈 비율을 짐작할 수 있으면 그 비율로 경계를 정하자고 제안했다. [보너스 2](#보너스-2-군집화-알고리즘-비교)에서 6차원 데이터에 `min_samples=12`(2 × 변수 6개)를 쓰고 k-거리의 90% 지점을 eps로 고른 것(노이즈를 약 10%로 본 것)이 이 방법을 따른 것이다.
+2차원 데이터에는 MinPts = 4로 충분하다고 했다. 위 2차원 예시의 `min_samples=4`가 이 값이다. Eps는 점마다 k번째로 가까운 이웃까지의 거리(k-dist)를 정렬한 그래프(sorted k-dist graph)에서 고르고, 노이즈 비율을 짐작할 수 있으면 그 비율로 경계를 정하자고 제안했다. [보너스 2](#보너스-2-군집화-알고리즘-비교)에서 6차원 데이터에 `min_samples=12`(2 × 변수 6개)를 쓰고 k-거리의 90% 지점을 eps로 고른 것(노이즈를 약 10%로 본 것)이 이 방법을 따른 것이다.
+
+세는 방법은 한 가지 다르다. 논문의 k-dist는 **자기 자신을 빼고** 센 k번째 이웃까지의 거리다(논문도 그 반지름 안에는 "exactly k+1 points"가 있다고 적었다). 이 과제의 k-거리는 sklearn `kneighbors`가 자기 자신을 첫 이웃(거리 0)으로 돌려주므로 **자기 자신을 포함해** 센 12번째 점까지의 거리, 즉 자기 말고 11번째 이웃까지의 거리다. `min_samples`도 자기를 포함해 세므로, 이렇게 세면 "k-거리 ≤ eps"와 "핵심 점"이 정확히 같은 조건이 된다.
 
 #### 원 논문에서: Ward (1963), "Hierarchical Grouping to Optimize an Objective Function"
 
