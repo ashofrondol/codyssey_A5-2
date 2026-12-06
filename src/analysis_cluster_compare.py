@@ -64,17 +64,19 @@ def main() -> None:
     print("  마지막 8번 합칠 때의 높이(큰 것부터):", np.round(heights, 1).tolist())
     print("  -> 높이가 계단처럼 크게 뛰는 곳이 없으면 '자연스러운 K'가 없다는 뜻이다.\n")
 
-    # 2) DBSCAN: 반지름 eps 안에 이웃이 min_samples개 이상인 '빽빽한 곳'을 이어 붙인다.
+    # 2) DBSCAN: 반지름 eps 안에 (자기 자신 포함) min_samples개 이상인 '빽빽한 곳'을 이어 붙인다.
+    #    kneighbors(X)는 자기 자신을 첫 이웃(거리 0)으로 돌려주므로, 아래 k-거리는 '자기 포함 min_samples번째로
+    #    가까운 점까지 거리'다. 이 거리가 eps 이하인 점이 정확히 핵심 점이다.
     print(f"[2] DBSCAN (min_samples={MIN_SAMPLES})")
     nn = NearestNeighbors(n_neighbors=MIN_SAMPLES).fit(X)
     kd = np.sort(nn.kneighbors(X)[0][:, -1])
     fig, ax = plt.subplots(figsize=(6.5, 3.8))
     ax.plot(kd, color="#2e86ab")
-    ax.set_title(f"k-거리 그래프 ({MIN_SAMPLES}번째 이웃까지 거리, 오름차순)")
+    ax.set_title(f"k-거리 그래프 (자기 포함 {MIN_SAMPLES}번째로 가까운 점까지 거리, 오름차순)")
     ax.set_xlabel("고객 (거리 순)")
     ax.set_ylabel("거리")
     ax.grid(alpha=0.3)
-    print(f"  {MIN_SAMPLES}번째 이웃 거리 분위수: 50% {np.percentile(kd, 50):.2f}, 90% {np.percentile(kd, 90):.2f}, "
+    print(f"  자기 포함 {MIN_SAMPLES}번째로 가까운 점까지 거리 분위수: 50% {np.percentile(kd, 50):.2f}, 90% {np.percentile(kd, 90):.2f}, "
           f"95% {np.percentile(kd, 95):.2f}, 99% {np.percentile(kd, 99):.2f}")
     rows = []
     for eps in [0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]:

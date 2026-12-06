@@ -278,7 +278,7 @@ def density_and_tree(df, clus):
         ax.add_patch(Circle(Z[i], eps, fc="#999999", alpha=0.05, ec="#999999", lw=0.3))
     cl_colors = ["#2e86ab", "#66a182", "#8d6a9f", "#edae49", "#d1495b", "#5c5c5c"]
     cols = np.array([cl_colors[c % len(cl_colors)] if c >= 0 else "lightgray" for c in db.labels_])
-    ax.scatter(Z[core, 0], Z[core, 1], s=34, c=cols[core], edgecolor="black", lw=0.6, label=f"핵심 (원 안 이웃 ≥ {ms}명) {core.sum()}명")
+    ax.scatter(Z[core, 0], Z[core, 1], s=34, c=cols[core], edgecolor="black", lw=0.6, label=f"핵심 (원 안에 자기 포함 ≥ {ms}명) {core.sum()}명")
     ax.scatter(Z[border, 0], Z[border, 1], s=34, c=cols[border], edgecolor="black", lw=0.6, marker="^",
                label=f"경계 (핵심의 원 안, 스스로는 핵심 아님) {border.sum()}명")
     ax.scatter(Z[noise, 0], Z[noise, 1], s=28, color="lightgray", edgecolor="black", lw=0.5, marker="s", label=f"노이즈 {noise.sum()}명")
@@ -286,9 +286,9 @@ def density_and_tree(df, clus):
     ax.set_xlabel("연소득 (표준화)")
     ax.set_ylabel("부채 비율 (표준화)")
     n_cl = len(set(db.labels_)) - (1 if noise.any() else 0)
-    ax.set_title(f"DBSCAN: 반지름 {eps} 원 안에 이웃이 {ms}명 이상이면 '핵심'\n핵심끼리 이어진 덩어리 = 군집 (색, {n_cl}개), 아무 데도 못 낀 점 = 노이즈")
+    ax.set_title(f"DBSCAN: 반지름 {eps} 원 안에 자기 포함 {ms}명 이상이면 '핵심'\n핵심끼리 이어진 덩어리 = 군집 (색, {n_cl}개), 아무 데도 못 낀 점 = 노이즈")
     from matplotlib.lines import Line2D
-    handles = [Line2D([], [], ls="", marker="o", mfc="white", mec="black", label=f"핵심 (원 안 이웃 ≥ {ms}명) {core.sum()}명"),
+    handles = [Line2D([], [], ls="", marker="o", mfc="white", mec="black", label=f"핵심 (원 안에 자기 포함 ≥ {ms}명) {core.sum()}명"),
                Line2D([], [], ls="", marker="^", mfc="white", mec="black", label=f"경계 (핵심의 원 안, 스스로는 핵심 아님) {border.sum()}명"),
                Line2D([], [], ls="", marker="s", mfc="lightgray", mec="black", label=f"노이즈 {noise.sum()}명")]
     ax.legend(handles=handles, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=1, frameon=False)
