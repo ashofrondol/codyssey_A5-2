@@ -116,10 +116,11 @@ XGBoost, LightGBM 같은 외부 모델링 라이브러리는 쓰지 않았다. �
 | 3 | `uv run python src/analysis_shap.py` | Random Forest 학습, SHAP Global·Local·Dependence, 중요도 3종 비교 | `logs/analysis_shap.log`, `figures/shap_*.png`, `figures/force_*`, `figures/importance_compare.png`, `artifacts/model.joblib` |
 | 4 | `uv run python src/monitoring.py` | 드리프트 시나리오 4개로 운영 경보와 재학습 효과 시험 (약 1분) | `logs/monitoring.log`, `figures/monitoring_*.png` |
 | 5 | `uv run python src/architecture.py` | 모델 구조·동작 원리 그림 6장 (약 20초) | `logs/architecture.log`, `figures/arch_*.png` |
-| 6 | `uv run --with xgboost --with lightgbm python src/framework_compare.py` | 직접 구현·다른 라이브러리와 비교 (약 30초, 비교용 라이브러리는 이번 실행에만 설치) | `logs/framework_compare.log`, `figures/framework_compare.png` |
-| 7 | `uv run python src/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
-| 8 | `uv run streamlit run src/app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
-| 9 | `uv run python src/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
+| 6 | `uv run python src/shap_bruteforce.py` | SHAP 값을 정의대로 직접 계산(64개 묶음 × 나무 200그루)해 TreeExplainer와 비교 (약 10초) | `logs/shap_bruteforce.log` |
+| 7 | `uv run --with xgboost --with lightgbm python src/framework_compare.py` | 직접 구현·다른 라이브러리와 비교 (약 30초, 비교용 라이브러리는 이번 실행에만 설치) | `logs/framework_compare.log`, `figures/framework_compare.png` |
+| 8 | `uv run python src/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
+| 9 | `uv run streamlit run src/app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
+| 10 | `uv run python src/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
 
 1단계의 출력은 `logs/data_gen.log`로 저장하려면 `uv run python src/data_gen.py | tee logs/data_gen.log`로 실행한다. 2단계는 K마다 시작점(seed)을 5번 바꿔 Silhouette을 다시 재는 안정성 확인 때문에 가장 오래 걸린다(CPU가 한가하면 1~2분, 바쁘면 10분 이상). 3단계는 GridSearchCV(12조합 × 5겹) 때문에 1~2분 걸린다.
 
@@ -142,6 +143,7 @@ codyssey_A5-2/
 │   ├── analysis_shap.py              # 2·3단계: Random Forest → SHAP Global/Local/Dependence → 군집 연결
 │   ├── monitoring.py                 # 운영: 드리프트 시나리오, PSI 경보, 재학습 효과
 │   ├── architecture.py               # 모델 구조와 동작 원리 그림 (실제 데이터·모델)
+│   ├── shap_bruteforce.py            # SHAP을 정의대로 직접 계산해 TreeExplainer와 비교
 │   ├── framework_compare.py          # 직접 구현 K-Means, SHAP 계산 방법, 다른 나무 모델과 비교
 │   ├── simple_kmeans.py              # NumPy로 직접 만든 K-Means (비교·그림용)
 │   ├── analysis_cluster_compare.py   # 보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
@@ -299,6 +301,46 @@ TreeExplainer는 나무마다 "이 변수를 모르면 어느 가지로 갈지"�
 > "Letting T be the number of trees, D the maximum depth of any tree, and L the number of leaves, Tree SHAP has worst case complexity of O(TLD2). This represents an exponential complexity improvement over previous exact Shapley methods, which would have a complexity of O(TLM2M), where M is the number of input features." (Lundberg 외 2020, Methods 10.1)
 
 Shapley 값을 정의대로 구하면 변수 조합 2ᴹ개를 모두 돌아야 하지만, 나무 길을 따라가며 계산하면 변수 수 M이 지수로 들어가지 않는다. 이 과제에 넣으면 T = 200, L ≈ 102, D = 8, M = 6이라 TLD² ≈ 131만, TLM2ᴹ ≈ 783만으로 약 6배 차이다. 변수가 6개뿐이라 차이가 작지만, 변수가 30개면 M2ᴹ/D² ≈ 5억 배가 된다.
+
+#### 직접 계산해 보기: SHAP 값 하나는 어떻게 나오나
+
+위의 덧셈은 결과다. 숫자 하나(예: 연체 횟수 +0.338)가 어떻게 나오는지 정의대로 직접 계산해 TreeExplainer와 비교했다([`src/shap_bruteforce.py`](src/shap_bruteforce.py), [`logs/shap_bruteforce.log`](logs/shap_bruteforce.log)).
+
+**1단계. 가치 함수 v(S)**: 변수 묶음 S만 알 때의 예측이다. v(S) = E[f(x) | x_S]. 나무 한 그루에서는 위 원 논문 발췌의 Algorithm 1대로 구한다. 질문 변수가 S 안에 있으면 고객의 값대로 한쪽 가지로 가고, S 밖이면 양쪽 가지를 다 가서 학습 때 각 가지로 간 무게(sklearn `weighted_n_node_samples`, `class_weight` 반영)로 가중 평균한다. 나무 200그루의 값을 평균하면 모델의 v(S)다. 변수 6개라 S는 2⁶ = 64가지다.
+- 아무것도 모를 때 v(∅) = **0.499863** = TreeExplainer 기준값
+- 다 알 때 v(전체) = predict_proba (고객 #861: **0.649352**)
+
+**2단계. Shapley 공식**: 변수 i의 SHAP 값은 "i를 넣었을 때 늘어난 만큼" v(S ∪ {i}) − v(S)를, i를 뺀 모든 묶음 S에 대해 가중 평균한 것이다.
+
+> φᵢ = Σ_{S ⊆ N∖{i}} |S|! (M − |S| − 1)! / M! × [v(S ∪ {i}) − v(S)]
+
+가중치는 **변수 6개를 넣는 순서 6! = 720가지 중, i 바로 앞까지 정확히 S의 변수들이 들어와 있는 순서의 비율**이다. S 안의 순서가 |S|!가지, i 뒤의 순서가 (M − |S| − 1)!가지라서 이 식이 나온다. 그래서 SHAP은 "720가지 순서마다 i가 더한 몫의 평균"이고, [STUDY 7단계](STUDY.md#7단계-shap의-아이디어--공을-나누는-방법)의 상금 나누기와 같은 계산이다.
+
+| i 앞에 있는 변수 수 \|S\| | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| 묶음 하나의 가중치 | 1/6 | 1/30 | 1/60 | 1/60 | 1/30 | 1/6 |
+| 그런 묶음의 수 | 1 | 5 | 10 | 10 | 5 | 1 |
+| 크기별 가중치 합 | 1/6 | 1/6 | 1/6 | 1/6 | 1/6 | 1/6 |
+
+묶음 하나의 가중치는 다르지만 **크기마다 합은 1/6로 같다**. "아무것도 모를 때 넣기"와 "나머지를 다 알 때 넣기"를 똑같이 대접한다.
+
+**고객 #861의 연체 횟수(+0.338)를 크기별로 쪼개면** (로그 [3])
+
+| \|S\| | 묶음 수 | 넣었을 때 늘어난 확률 (평균) | 범위 | 크기별 몫 (1/6 × 평균) |
+|---|---|---|---|---|
+| 0 | 1 | +0.253 | +0.253 | +0.042 |
+| 1 | 5 | +0.282 | +0.250 ~ +0.341 | +0.047 |
+| 2 | 10 | +0.315 | +0.252 ~ +0.425 | +0.053 |
+| 3 | 10 | +0.351 | +0.259 ~ +0.435 | +0.059 |
+| 4 | 5 | +0.391 | +0.317 ~ +0.445 | +0.065 |
+| 5 | 1 | +0.435 | +0.435 | +0.073 |
+| 합 | 32 | | | **+0.338** |
+
+연체 횟수를 아무것도 모를 때 넣으면 +0.253, 나머지 5개를 다 알 때 넣으면 +0.435다. **다른 변수를 많이 알수록 연체 횟수의 효과가 커진다**. 연체 횟수가 다른 변수와 함께 작용한다(상호작용)는 뜻이고, SHAP은 이 차이를 모든 순서에 걸쳐 평균해 하나의 숫자로 만든다.
+
+**결과: TreeExplainer와 같다.** 64개 묶음 × 200그루를 직접 돈 값과 `shap.TreeExplainer`의 값이 변수 6개 모두에서 일치했다. 최대 차이는 고객 #861 **1.7e-15**, 고객 #6163 **1.4e-15**다(컴퓨터의 반올림 오차 수준). 직접 계산은 고객 한 명에 1.2~1.4초, TreeExplainer는 0.005초다([SHAP 계산 방법과 중요도 방법](#shap-계산-방법과-중요도-방법)).
+
+처음에는 고객 #6163에서 8.1e-5 차이가 났다. sklearn 나무는 입력을 **float32**로 바꾼 뒤 분기 기준과 비교하는데, 부채 비율 0.22는 float32로 정확히 표현되지 않아 기준 근처의 분기 3곳에서 다른 가지로 갔기 때문이다. 직접 계산도 float32로 비교하도록 맞추자 차이가 사라졌다.
 
 ### DBSCAN과 Hierarchical: 다른 방식으로 묶는다
 
