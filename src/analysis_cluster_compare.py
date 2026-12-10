@@ -7,16 +7,16 @@ from __future__ import annotations
 
 import time
 
-import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.cluster.hierarchy import dendrogram, linkage
+from scipy.optimize import linear_sum_assignment
 from sklearn.cluster import DBSCAN, AgglomerativeClustering
 from sklearn.metrics import adjusted_rand_score, silhouette_score
 from sklearn.neighbors import NearestNeighbors
 
-from common import (ARTIFACT_DIR, FEATURES, RANDOM_STATE, Tee, load_data,
+from common import (FEATURES, RANDOM_STATE, Tee, load_artifact, load_data,
                     save_fig, setup_korean_font)
 
 SAMPLE = 3000  # Hierarchical은 고객 쌍마다 거리를 저장해서 메모리가 n²로 늘어난다. 3,000명 표본으로 비교한다.
@@ -34,11 +34,11 @@ def profile(df: pd.DataFrame, lab: np.ndarray) -> pd.DataFrame:
 
 
 def main() -> None:
+    df = load_data()  # 입력을 먼저 읽고, 성공한 뒤에 로그 파일을 만든다
+    clus = load_artifact("clustering.joblib")
     tee = Tee("analysis_cluster_compare")
     start = time.time()
     setup_korean_font()
-    df = load_data()
-    clus = joblib.load(ARTIFACT_DIR / "clustering.joblib")
     k = clus["kmeans"].n_clusters
     X_all = clus["scaler"].transform(df[FEATURES])
     rng = np.random.default_rng(RANDOM_STATE)
@@ -123,15 +123,30 @@ def main() -> None:
 
     pca = clus["pca"]
     P = pca.transform(X)[:, :2]
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), sharex=True, sharey=True)
-    for ax, lab, title in zip(axes, [km_lab, hc_lab, db_lab],
-                              [f"K-Means (K={k})", f"Hierarchical Ward (K={k})", f"DBSCAN (eps={eps_pick})"]):
+    # 색 맞추기: Ward 군집마다 가장 많이 겹치는 K-Means 군집을 1:1로 짝지어(헝가리안 방법) 같은 색을 준다.
+    cont = pd.crosstab(hc_lab, km_lab).reindex(index=range(k), columns=range(k), fill_value=0).to_numpy()
+    rows, cols = linear_sum_assignment(-cont)
+    hc_to_km = dict(zip(rows, cols))
+    print("  그림 색 맞춤 (Ward 군집 -> 가장 많이 겹치는 K-Means 군집): "
+          + ", ".join(f"{h}->{c} ({cont[h, c]}명)" for h, c in hc_to_km.items()))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.9), sharex=True, sharey=True)
+    for ax, lab, title, method in zip(axes, [km_lab, hc_lab, db_lab],
+                                      [f"K-Means (K={k})", f"Hierarchical Ward (K={k}, 색은 겹치는 K-Means 군집에 맞춤)",
+                                       f"DBSCAN (eps={eps_pick})"], ["km", "hc", "db"]):
         for c in sorted(set(lab)):
             m = lab == c
-            ax.scatter(P[m, 0], P[m, 1], s=5, alpha=0.5,
-                       color="lightgray" if c == -1 else COLORS[c % len(COLORS)],
-                       label="노이즈" if c == -1 else f"군집 {c} ({m.sum()})")
-        ax.set_title(title)
+            if c == -1:  # 노이즈는 위에 검은 x로 그려 눈에 띄게 한다
+                ax.scatter(P[m, 0], P[m, 1], s=14, marker="x", color="black", lw=0.8, zorder=3,
+                           label=f"노이즈 ({m.sum()})")
+                continue
+            if method == "km":
+                color, label = COLORS[c], f"군집 {c} ({m.sum()})"
+            elif method == "hc":
+                color, label = COLORS[hc_to_km[c]], f"군집 {c} ≈ K-Means {hc_to_km[c]} ({m.sum()})"
+            else:
+                color, label = "#8d6a9f", f"군집 {c} ({m.sum()})"
+            ax.scatter(P[m, 0], P[m, 1], s=5, alpha=0.5, color=color, label=label)
+        ax.set_title(title, fontsize=10)
         ax.set_xlabel("PC1")
         ax.legend(fontsize=7, markerscale=2, loc="upper right")
         ax.grid(alpha=0.3)

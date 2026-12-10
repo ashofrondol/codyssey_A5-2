@@ -5,7 +5,6 @@
 """
 from __future__ import annotations
 
-import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import shap
@@ -17,12 +16,12 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import plot_tree
 
-from common import (ARTIFACT_DIR, FEATURES, KOR, RANDOM_STATE, Tee, load_data,
+from common import (FEATURES, KOR, RANDOM_STATE, Tee, load_artifact, load_data,
                     save_fig, setup_korean_font)
 from simple_kmeans import simple_kmeans
 
 PALETTE = ["#d1495b", "#2e86ab", "#66a182", "#edae49"]
-REJECT_ID, APPROVE_ID = 861, 6163  # analysis_shap.py가 고른 거절·승인 대표 고객
+REJECT_ID = APPROVE_ID = -1  # main()에서 artifacts/model.joblib에 저장된 거절·승인 대표 고객 번호로 채운다
 KMEANS_DEMO_SEED = 3  # 직접 구현 K-Means의 시작점 (중심이 눈에 띄게 움직이는 예를 보여 주려고 고정)
 
 
@@ -181,7 +180,7 @@ def forest_demo(df, rf, test):
     roots = [FEATURES[t.tree_.feature[0]] for t in rf.estimators_]
     counts = {KOR[f]: roots.count(f) for f in FEATURES if roots.count(f)}
     print(f"  200그루의 맨 위 질문 변수: {counts}")
-    print(f"  나무마다 다른 점: 학습 고객을 복원 추출(약 63%만 서로 다르게 뽑힘), 질문마다 변수를 √6 ≈ 2개만 후보로 봄")
+    print("  나무마다 다른 점: 학습 고객을 복원 추출(약 63%만 서로 다르게 뽑힘), 질문마다 변수를 √6 ≈ 2개만 후보로 봄")
     x = df.loc[[REJECT_ID], FEATURES]
     per_tree = np.array([t.predict_proba(x.values)[0, 1] for t in rf.estimators_])
     p = rf.predict_proba(x)[0, 1]
@@ -306,11 +305,13 @@ def density_and_tree(df, clus):
 
 
 def main() -> None:
+    global REJECT_ID, APPROVE_ID
+    df = load_data()  # 입력을 먼저 읽고, 성공한 뒤에 로그 파일을 만든다
+    clus = load_artifact("clustering.joblib")
+    m = load_artifact("model.joblib")
+    REJECT_ID, APPROVE_ID = m["cases"]["reject"], m["cases"]["approve"]  # analysis_shap.py가 고른 고객
     tee = Tee("architecture")
     setup_korean_font()
-    df = load_data()
-    clus = joblib.load(ARTIFACT_DIR / "clustering.joblib")
-    m = joblib.load(ARTIFACT_DIR / "model.joblib")
     rf, base = m["model"], m["base_value"]
     _, test = train_test_split(df, test_size=0.2, stratify=df["is_overdue"], random_state=RANDOM_STATE)
     X = clus["scaler"].transform(df[FEATURES])

@@ -22,7 +22,8 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_sp
 
 from analysis_clustering import name_personas
 from common import (ARTIFACT_DIR, FEATURES, FIG_DIR, KOR, RANDOM_STATE, Tee,
-                    load_data, save_fig, setup_korean_font)
+                    force_plot_png, load_artifact, load_data, save_fig,
+                    setup_korean_font, waterfall_value_labels)
 
 THRESHOLD = 0.5  # 명세: 연체 예측 확률 0.5 이상 = 거절
 PARAM_GRID = {"max_depth": [4, 6, 8, None], "min_samples_leaf": [1, 10, 30]}
@@ -138,15 +139,14 @@ def explain_case(sv: shap.Explanation, X_exp: pd.DataFrame, pos: int, title: str
         print(f"    {f:<18} 값 {raw[f]:>8g}   SHAP {e.values[j]:+.4f}")
     plt.figure()
     shap.plots.waterfall(e, max_display=7, show=False)
+    waterfall_value_labels(plt.gcf(), e.feature_names, e.values)
     plt.title(f"{title}\n예측 연체 확률 {total:.1%} (기준값 {base:.1%})", fontsize=10)
     save_fig(plt.gcf(), fname)
     if html:
         fp = shap.force_plot(base, e.values, raw.values, feature_names=e.feature_names)
         shap.save_html(str(FIG_DIR / html), fp)
         print(f"  Force Plot 저장: figures/{html}")
-        shap.force_plot(base, e.values, np.round(raw.values, 2), feature_names=e.feature_names,
-                        matplotlib=True, show=False, figsize=(14, 3), text_rotation=15)
-        save_fig(plt.gcf(), html.replace(".html", ".png"))
+        save_fig(force_plot_png(base, e.values, raw.values, e.feature_names), html.replace(".html", ".png"))
 
 
 def dependence(sv: shap.Explanation, X_exp: pd.DataFrame, gtable: pd.DataFrame) -> None:
@@ -260,15 +260,12 @@ def importance_compare(model, X_test, y_test, gtable: pd.DataFrame) -> None:
 
 
 def main() -> None:
+    df = load_data()  # 입력을 먼저 읽고, 성공한 뒤에 로그 파일을 만든다
+    clus = load_artifact("clustering.joblib")
     tee = Tee("analysis_shap")
     start = time.time()
     setup_korean_font()
     print(f"버전: shap {shap.__version__}, scikit-learn {sklearn.__version__}, numpy {np.__version__}")
-    df = load_data()
-    clus_path = ARTIFACT_DIR / "clustering.joblib"
-    if not clus_path.exists():
-        raise SystemExit("artifacts/clustering.joblib이 없습니다. 먼저 analysis_clustering.py를 실행하세요.")
-    clus = joblib.load(clus_path)
     clus["names"] = name_personas(clus["profile"])  # 이름 규칙은 analysis_clustering.py 한 곳에서 관리
     df["cluster"] = clus["labels"]
 
@@ -314,7 +311,8 @@ def main() -> None:
     importance_compare(model, test, test["is_overdue"], gtable)
 
     ARTIFACT_DIR.mkdir(exist_ok=True)
-    joblib.dump({"model": model, "features": FEATURES, "threshold": THRESHOLD, "base_value": base},
+    joblib.dump({"model": model, "features": FEATURES, "threshold": THRESHOLD, "base_value": base,
+                 "cases": {"reject": int(cases["reject"]), "approve": int(cases["approve"])}},
                 ARTIFACT_DIR / "model.joblib")
     print("\n  저장: artifacts/model.joblib")
     print(f"\n완료 ({time.time() - start:.0f}초)")

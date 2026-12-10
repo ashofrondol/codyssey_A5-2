@@ -46,5 +46,6 @@
   ARI(Adjusted Rand Index): 두 나눔이 같으면 1, 무작위 수준이면 0.
   DBSCAN의 Silhouette은 군집이 1개라 계산할 수 없다(NaN). 노이즈는 Silhouette 계산에서 뺀다.
 
+  그림 색 맞춤 (Ward 군집 -> 가장 많이 겹치는 K-Means 군집): 0->2 (765명), 1->0 (624명), 2->3 (237명), 3->1 (513명)
   그림 저장: figures/compare_methods_pca.png
-완료 (3초)
+완료 (2초)

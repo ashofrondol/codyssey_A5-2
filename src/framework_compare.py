@@ -1,17 +1,16 @@
 """실제 프레임워크와 비교: 라이브러리 안에서 일어나는 일, 직접 구현과의 차이, 다른 라이브러리와의 차이.
 
-실행: uv run --with xgboost --with lightgbm python src/framework_compare.py
-      (analysis_clustering.py, analysis_shap.py를 먼저 실행해야 한다)
-      xgboost, lightgbm은 비교용이라 pyproject.toml에 넣지 않았다. `--with`는 이번 실행에만 잠깐 설치한다.
-      두 라이브러리가 없으면 그 부분만 건너뛴다.
-결과: logs/framework_compare.log, figures/framework_*.png
+실행: uv run python src/framework_compare.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행해야 한다)
+결과: logs/framework_compare.log, figures/framework_compare.png
+
+명세가 금지한 XGBoost, LightGBM은 실행하지 않는다. 같은 'Gradient Boosting' 계열을 scikit-learn에 있는
+GradientBoostingClassifier와 HistGradientBoostingClassifier(LightGBM과 같은 히스토그램 방식)로 비교한다.
+KernelExplainer도 필수 분석에는 쓰지 않고, 여기서 TreeExplainer와 속도·값을 비교하는 데만 쓴다.
 """
 from __future__ import annotations
 
-import importlib
 import time
 
-import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -23,7 +22,7 @@ from sklearn.ensemble import (GradientBoostingClassifier, HistGradientBoostingCl
 from sklearn.metrics import adjusted_rand_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
-from common import (ARTIFACT_DIR, FEATURES, KOR, RANDOM_STATE, Tee, load_data,
+from common import (FEATURES, KOR, RANDOM_STATE, Tee, load_artifact, load_data,
                     save_fig, setup_korean_font)
 from simple_kmeans import simple_kmeans
 
@@ -89,10 +88,10 @@ def kmeans_compare(X: np.ndarray, final: KMeans) -> pd.DataFrame:
     return tbl
 
 
-def shap_compare(model, train: pd.DataFrame, test: pd.DataFrame) -> dict:
+def shap_compare(model, train: pd.DataFrame, test: pd.DataFrame, rej: int, app: int) -> dict:
     print(f"\n[2] SHAP 계산 방법: TreeExplainer(나무 길 따라 정확) vs KernelExplainer(표본 근사), 고객 {KERNEL_N}명")
     rng = np.random.default_rng(RANDOM_STATE)
-    ids = [861, 6163] + [i for i in rng.choice(test.index.to_numpy(), KERNEL_N * 2, replace=False) if i not in (861, 6163)][: KERNEL_N - 2]
+    ids = [rej, app] + [i for i in rng.choice(test.index.to_numpy(), KERNEL_N * 2, replace=False) if i not in (rej, app)][: KERNEL_N - 2]
     X = test.loc[ids, FEATURES]
     bg = train[FEATURES].sample(KERNEL_BG, random_state=RANDOM_STATE)
 
@@ -128,17 +127,17 @@ def shap_compare(model, train: pd.DataFrame, test: pd.DataFrame) -> dict:
     print("  비교 기준 '평균 고객'의 차이 (path = class_weight 무게를 반영한 학습 고객, interventional = 배경 100명):")
     for ft in TOP3:
         print(f"    {KOR[ft]:<12} 무게 반영 평균 {np.average(train[ft], weights=wt):8.2f} | 배경 100명 평균 {bg[ft].mean():8.2f} | "
-              f"고객 #861 {test.loc[861, ft]:g}")
+              f"고객 #{rej} {test.loc[rej, ft]:g}")
     print(f"  기준값: path {shap.TreeExplainer(model).expected_value[1]:.4f} vs interventional {np.ravel(ti_ex.expected_value)[-1]:.4f}")
-    i861 = ids.index(861)
-    print("  고객 #861의 SHAP (path / interventional / kernel):")
+    i_rej = ids.index(rej)
+    print(f"  고객 #{rej}의 SHAP (path / interventional / kernel):")
     for j, ft in enumerate(FEATURES):
-        print(f"    {KOR[ft]:<12} {tp[i861, j]:+.4f} / {ti[i861, j]:+.4f} / {kv[i861, j]:+.4f}")
+        print(f"    {KOR[ft]:<12} {tp[i_rej, j]:+.4f} / {ti[i_rej, j]:+.4f} / {kv[i_rej, j]:+.4f}")
     return {"tbl": tbl, "ids": ids, "tp": tp, "ti": ti, "kv": kv}
 
 
 def boosting_compare(rf: RandomForestClassifier, train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
-    print("\n[3] 같은 데이터, 다른 나무 모델: Random Forest vs Gradient Boosting (sklearn, XGBoost, LightGBM)")
+    print("\n[3] 같은 데이터, 다른 나무 모델: Random Forest vs Gradient Boosting (모두 scikit-learn)")
     Xtr, ytr, Xte, yte = train[FEATURES], train["is_overdue"], test[FEATURES], test["is_overdue"]
     spw = (ytr == 0).sum() / (ytr == 1).sum()
     print(f"  공통: 같은 학습 8,000 / 테스트 2,000, 연체에 무게 {spw:.2f}배(정상 수 / 연체 수), 임계값 0.5, random_state 42")
@@ -149,22 +148,7 @@ def boosting_compare(rf: RandomForestClassifier, train: pd.DataFrame, test: pd.D
               "HistGradientBoosting (sklearn)": lambda: HistGradientBoostingClassifier(
                   max_iter=300, learning_rate=0.05, max_depth=4, class_weight="balanced",
                   random_state=RANDOM_STATE).fit(Xtr, ytr)}
-    versions = {"scikit-learn": sklearn.__version__}
-    for lib, ctor in [("xgboost", lambda m: m.XGBClassifier(n_estimators=300, max_depth=4, learning_rate=0.05,
-                                                             scale_pos_weight=spw, random_state=RANDOM_STATE,
-                                                             n_jobs=-1, eval_metric="logloss")),
-                      ("lightgbm", lambda m: m.LGBMClassifier(n_estimators=300, max_depth=4, num_leaves=15, learning_rate=0.05,
-                                                               scale_pos_weight=spw, random_state=RANDOM_STATE,
-                                                               n_jobs=-1, verbose=-1))]:
-        try:
-            mod = importlib.import_module(lib)
-        except Exception as e:  # noqa: BLE001 - 설치 안 됨(ImportError) 또는 OpenMP 라이브러리 없음(XGBoostError, OSError)
-            reason = "설치 안 됨" if isinstance(e, ImportError) else "불러오기 실패: OpenMP 실행 라이브러리(libomp)가 없음"
-            print(f"  {lib}: {reason} -> 건너뜀")
-            continue
-        versions[lib] = mod.__version__
-        models[{"xgboost": "XGBoost", "lightgbm": "LightGBM"}[lib]] = (lambda c=ctor, m=mod: c(m).fit(Xtr, ytr))
-    print("  버전: " + ", ".join(f"{k} {v}" for k, v in versions.items()))
+    print(f"  버전: scikit-learn {sklearn.__version__} (XGBoost, LightGBM은 명세 금지 라이브러리라 실행하지 않음)")
     rows = []
     for name, make in models.items():
         m, t_fit = timed(make)
@@ -242,18 +226,19 @@ def plot_all(km_tbl: pd.DataFrame, sh: dict, bo_tbl: pd.DataFrame) -> None:
 
 
 def main() -> None:
+    df = load_data()  # 입력을 먼저 읽고, 성공한 뒤에 로그 파일을 만든다
+    clus = load_artifact("clustering.joblib")
+    m = load_artifact("model.joblib")
+    rf, cases = m["model"], m["cases"]
     tee = Tee("framework_compare")
     start = time.time()
     setup_korean_font()
     print(f"버전: shap {shap.__version__}, scikit-learn {sklearn.__version__}, numpy {np.__version__}")
     print("시간은 이 컴퓨터에서 잰 값이라 실행할 때마다 조금씩 다르다. 순위와 자릿수만 본다.\n")
-    df = load_data()
-    clus = joblib.load(ARTIFACT_DIR / "clustering.joblib")
-    rf = joblib.load(ARTIFACT_DIR / "model.joblib")["model"]
     X = clus["scaler"].transform(df[FEATURES])
     train, test = train_test_split(df, test_size=0.2, stratify=df["is_overdue"], random_state=RANDOM_STATE)
     km_tbl = kmeans_compare(X, clus["kmeans"])
-    sh = shap_compare(rf, train, test)
+    sh = shap_compare(rf, train, test, cases["reject"], cases["approve"])
     bo_tbl = boosting_compare(rf, train, test)
     plot_all(km_tbl, sh, bo_tbl)
     print(f"\n완료 ({time.time() - start:.0f}초)")
