@@ -6,7 +6,7 @@ Streamlit의 AppTest로 app.py를 실제로 돌리고, 입력을 바꿨을 때 �
 """
 from streamlit.testing.v1 import AppTest
 
-from common import ROOT, Tee
+from common import ROOT, Tee, load_artifact
 
 APP_PATH = ROOT / "src" / "app.py"
 
@@ -18,6 +18,8 @@ SCENARIOS = [  # (이름, {슬라이더/입력 이름: 값})
 
 
 def main() -> None:
+    load_artifact("clustering.joblib")  # app.py가 읽는 두 파일이 있는지 먼저 확인 (없으면 안내 후 종료)
+    load_artifact("model.joblib")
     tee = Tee("check_app")
     for name, changes in SCENARIOS:
         at = AppTest.from_file(str(APP_PATH), default_timeout=180).run()

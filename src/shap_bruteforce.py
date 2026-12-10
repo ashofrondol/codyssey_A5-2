@@ -18,13 +18,11 @@ from fractions import Fraction
 from itertools import combinations
 from math import factorial
 
-import joblib
 import numpy as np
 import shap
 
-from common import ARTIFACT_DIR, FEATURES, KOR, Tee, load_data
+from common import FEATURES, KOR, Tee, load_artifact, load_data
 
-REJECT_ID, APPROVE_ID = 861, 6163  # analysis_shap.py가 고른 거절·승인 대표 고객
 M = len(FEATURES)
 
 
@@ -70,9 +68,11 @@ def shapley(v: dict[frozenset[int], float]) -> np.ndarray:
 
 
 def main() -> None:
+    df = load_data()  # 입력을 먼저 읽고, 성공한 뒤에 로그 파일을 만든다
+    m = load_artifact("model.joblib")
+    model = m["model"]
+    reject_id, approve_id = m["cases"]["reject"], m["cases"]["approve"]  # analysis_shap.py가 고른 고객
     tee = Tee("shap_bruteforce")
-    df = load_data()
-    model = joblib.load(ARTIFACT_DIR / "model.joblib")["model"]
     explainer = shap.TreeExplainer(model)  # 배경 데이터 없음 → tree_path_dependent
 
     print("[1] 크기가 |S|인 부분집합 하나의 가중치 |S|!(M−|S|−1)!/M! (M = 6)")
@@ -83,7 +83,7 @@ def main() -> None:
         print(f"  |S| = {r}: 가중치 {str(weight(r)):>5s}, 부분집합 {n_sets:2d}개, 크기별 합 {weight(r) * n_sets}")
     print(f"  모든 가중치의 합 = {total}  (크기마다 합이 1/6로 같다 → 6가지 크기를 똑같이 대접)")
 
-    for cid in (REJECT_ID, APPROVE_ID):
+    for cid in (reject_id, approve_id):
         # sklearn 나무는 입력을 float32로 바꾼 뒤 분기 기준과 비교한다. 같은 방식으로 맞춰야
         # 0.22처럼 float32로 정확히 표현되지 않는 값이 기준 근처에서 다른 가지로 가지 않는다.
         x = df.loc[cid, FEATURES].to_numpy(dtype=np.float32).astype(float)
@@ -105,7 +105,7 @@ def main() -> None:
         print(f"  최대 차이 {np.abs(phi - sv).max():.1e}, "
               f"기준값 + 합 = {v[frozenset()] + phi.sum():.6f} = predict_proba {p:.6f}")
 
-        if cid == REJECT_ID:
+        if cid == reject_id:
             i = FEATURES.index("overdue_count_6m")
             others = [j for j in range(M) if j != i]
             print(f"\n[3] 고객 #{cid}의 '{KOR[FEATURES[i]]}': 다른 변수를 몇 개 알 때 넣었나(|S|)별 기여")

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import time
 
-import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -21,7 +20,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 
-from common import (ARTIFACT_DIR, FEATURES, KOR, RANDOM_STATE, Tee, load_data,
+from common import (FEATURES, KOR, RANDOM_STATE, Tee, load_artifact, load_data,
                     save_fig, setup_korean_font)
 
 MONTH_N = 2000  # 한 달 신청 고객 수 (테스트 세트와 같은 크기)
@@ -84,18 +83,18 @@ def shap_share(explainer, X: pd.DataFrame) -> pd.Series:
 
 
 def main() -> None:
+    df = load_data()  # 입력을 먼저 읽고, 성공한 뒤에 로그 파일을 만든다
+    m = load_artifact("model.joblib")
     tee = Tee("monitoring")
     start = time.time()
     setup_korean_font()
-    df = load_data()
-    m = joblib.load(ARTIFACT_DIR / "model.joblib")
     model, thr = m["model"], m["threshold"]
     explainer = shap.TreeExplainer(model)
     train, test = train_test_split(df, test_size=0.2, stratify=df["is_overdue"], random_state=RANDOM_STATE)
     score_t = float(df["credit_score"].quantile(0.15))
 
-    print("[1] 기준(학습할 때의 모습): 학습 고객 8,000명")
-    p_train = model.predict_proba(train[FEATURES])[:, 1]
+    print("[1] 기준: 입력 변수 PSI는 학습 고객 8,000명, 예측 확률 PSI는 테스트 고객 2,000명과 비교")
+    print("  (학습 고객의 예측은 모델이 이미 본 고객이라 실제보다 확신이 강하다. 새 고객과 비교할 기준은 처음 보는 테스트 고객이 공정하다)")
     p_test = model.predict_proba(test[FEATURES])[:, 1]
     base_reject = (p_test >= thr).mean() * 100
     base_auc = roc_auc_score(test["is_overdue"], p_test)
@@ -111,7 +110,7 @@ def main() -> None:
         new = generate(MONTH_N, seed=100 + i, threshold=score_t, **kw)
         p_new = model.predict_proba(new[FEATURES])[:, 1]
         feat_psi = {f: psi(train[f].to_numpy(), new[f].to_numpy()) for f in FEATURES}
-        pred_psi = psi(p_train, p_new)
+        pred_psi = psi(p_test, p_new)
         psi_tbl[name] = {**{KOR[f]: v for f, v in feat_psi.items()}, "예측 확률": pred_psi}
         ks = {f: ks_2samp(train[f], new[f]) for f in TOP3}
         reject = (p_new >= thr).mean() * 100
@@ -139,9 +138,10 @@ def main() -> None:
                      "거절%": reject, "실제 연체%": new.is_overdue.mean() * 100, "AUC": auc, "경보": len(alarms)})
 
     summary = pd.DataFrame(rows).set_index("시나리오")
-    print("\n[3] 요약 (거절%·실제 연체%는 소수 둘째 자리에서 반올림)")
-    print("  " + summary.round({"최대 변수 PSI": 3, "예측 PSI": 3, "거절%": 1, "실제 연체%": 1, "AUC": 4})
-          .to_string().replace("\n", "\n  "))
+    print("\n[3] 요약")
+    fmt = {"최대 변수 PSI": "{:.3f}".format, "예측 PSI": "{:.3f}".format, "거절%": "{:.1f}".format,
+           "실제 연체%": "{:.1f}".format, "AUC": "{:.4f}".format}  # [2]와 같은 반올림 방식(문자열 서식)으로 맞춘다
+    print("  " + summary.to_string(formatters=fmt).replace("\n", "\n  "))
 
     print("\n[4] 재학습하면 나아지나? (B: 경보가 울린 분포 변화, C: 경보 없이 규칙만 바뀐 경우)")
     print("  새 환경의 정답 데이터 8,000명으로 같은 하이퍼파라미터로 다시 학습하고, 같은 달 고객 2,000명으로 비교한다.")

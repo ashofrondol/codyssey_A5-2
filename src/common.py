@@ -61,6 +61,24 @@ def load_data() -> pd.DataFrame:
     return pd.read_csv(DATA_PATH)
 
 
+ARTIFACT_MAKER = {"clustering.joblib": "analysis_clustering.py", "model.joblib": "analysis_shap.py"}
+
+
+def load_artifact(name: str) -> dict:
+    """artifacts/의 학습 결과를 읽는다. 없으면 어떤 스크립트를 먼저 돌려야 하는지 알려 주고 끝낸다.
+
+    artifacts/는 git에 올리지 않으므로, 새로 받은 저장소에서 순서를 건너뛰면 여기서 멈춘다.
+    각 스크립트는 입력을 모두 읽은 뒤에 로그 파일(Tee)을 만든다. 그래서 여기서 멈춰도 기존 로그가 지워지지 않는다.
+    """
+    import joblib
+
+    path = ARTIFACT_DIR / name
+    if not path.exists():
+        sys.exit(f"artifacts/{name}이 없습니다. 저장소 맨 위 폴더에서 먼저 "
+                 f"`uv run python src/{ARTIFACT_MAKER[name]}`를 실행하세요.")
+    return joblib.load(path)
+
+
 class Tee:
     """print 출력을 화면과 logs/<name>.log에 동시에 쓴다."""
 
@@ -83,8 +101,45 @@ class Tee:
         self.file.close()
 
 
-EN_TO_KO = {"Feature value": "변수 값", "High": "큼", "Low": "작음", "base value": "기준값"}
+EN_TO_KO = {"Feature value": "변수 값", "High": "큼", "Low": "작음", "base value": "기준값",
+            "higher": "올림", "lower": "내림"}
 MINUS = "\u2212"  # 수식 마이너스 기호
+
+
+def waterfall_value_labels(fig, feature_names: list[str], values) -> None:
+    """shap Waterfall의 막대 숫자를 소수 셋째 자리로 다시 쓴다.
+
+    shap은 기여를 소수 둘째 자리까지 줄이고 끝의 0을 지워서, +0.0015 같은 작은 값이 '+0'으로 보인다.
+    막대 글자의 y 위치(행 번호)와 같은 행의 눈금 이름("값 = 변수 이름")을 맞춰 실제 SHAP 값을 찾는다.
+    """
+    lookup = dict(zip(feature_names, values))
+    for ax in fig.axes:
+        rows = {int(round(y)): lb.get_text().split(" = ")[-1].strip()
+                for y, lb in zip(ax.get_yticks(), ax.get_yticklabels()) if " = " in lb.get_text()}
+        for t in ax.texts:
+            s = t.get_text().replace(MINUS, "-")
+            name = rows.get(int(round(t.get_position()[1])))
+            if name in lookup and s[:1] in "+-" and s[1:2].isdigit():
+                t.set_text(f"{lookup[name]:+.3f}")
+
+
+def force_plot_png(base: float, values, data, feature_names: list[str]):
+    """Force Plot을 matplotlib 그림으로 그린다. 정수는 정수로(2.0 -> 2) 보이게 하고,
+    기준값 표시선이 눈금 숫자(0.5)를 가로지르지 않도록 눈금 아래에서 멈춘다."""
+    import numpy as np
+    import shap
+
+    shown = np.array([f"{v:g}" for v in data], dtype=object)
+    shap.force_plot(base, values, shown, feature_names=feature_names, matplotlib=True, show=False,
+                    figsize=(14, 3), text_rotation=15)
+    fig = plt.gcf()
+    ax = fig.axes[0]
+    top = ax.get_ylim()[1]
+    for line in ax.lines:
+        y = line.get_ydata()
+        if len(y) == 2 and y[0] > 0 and y[1] > top:  # 기준값 위치에 그어진 짧은 선
+            line.set_ydata([y[0], top])
+    return fig
 
 
 def tidy_text(fig) -> None:

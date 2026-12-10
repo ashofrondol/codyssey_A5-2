@@ -12,7 +12,7 @@ import pandas as pd
 import shap
 import streamlit as st
 
-from common import ARTIFACT_DIR, FEATURES, KOR, setup_korean_font, tidy_text
+from common import ARTIFACT_DIR, FEATURES, KOR, setup_korean_font, tidy_text, waterfall_value_labels
 
 st.set_page_config(page_title="대출 판정 설명 대시보드", layout="wide")
 setup_korean_font()
@@ -75,6 +75,7 @@ st.markdown(f"모델의 출발점(기준값)은 **{base:.1%}** 입니다. 연체
 e = shap.Explanation(values=vals, base_values=base, data=X.values[0], feature_names=[KOR[f] for f in FEATURES])
 plt.figure()
 shap.plots.waterfall(e, max_display=7, show=False)
+waterfall_value_labels(plt.gcf(), e.feature_names, vals)
 tidy_text(plt.gcf())
 st.pyplot(plt.gcf(), clear_figure=True)
 

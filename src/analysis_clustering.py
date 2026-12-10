@@ -109,21 +109,33 @@ def fit_final(X: np.ndarray) -> KMeans:
 
 
 def name_personas(profile: pd.DataFrame) -> dict[int, str]:
-    """군집 평균을 보고 이름을 붙인다. 번호가 바뀌어도 같은 규칙으로 이름이 붙도록 규칙으로 정한다."""
+    """군집 평균을 보고 이름을 붙인다. 군집 번호가 바뀌어도 같은 규칙으로 이름이 붙는다.
+
+    이름의 각 단어는 실제 평균으로 확인해서 붙인다 (순서로 짐작하지 않는다).
+    - 연체 횟수 평균이 가장 큰 군집 -> "연체 반복 고위험군"
+    - 나머지는 부채 비율 평균이 전체 평균보다 크면 "고부채", 작으면 "저부채"
+    - 고부채 군집은 나이 평균으로 세대를 붙인다 (40세 미만 "2030 청년층", 50세 이상 "5060 장년층", 그 사이 "4050 중년층")
+    - 저부채 군집은 "안정층"
+    """
+    n = profile["n"] if "n" in profile else pd.Series(1, index=profile.index)
+    debt_mean = float((profile["debt_ratio"] * n).sum() / n.sum())  # 고객 수로 가중한 전체 평균
     names: dict[int, str] = {}
-    left = list(profile.index)
-    risk = profile.loc[left, "overdue_count_6m"].idxmax()
+    risk = profile["overdue_count_6m"].idxmax()
     names[risk] = "연체 반복 고위험군"
-    left.remove(risk)
-    young = profile.loc[left, "age"].idxmin()
-    names[young] = "고부채 2030 청년층"
-    left.remove(young)
-    old = profile.loc[left, "age"].idxmax()
-    names[old] = "고부채 5060 장년층"
-    left.remove(old)
-    for c in left:
-        names[c] = "저부채 안정층"
-    return names
+    for c in profile.index.drop(risk):
+        age, debt = profile.loc[c, "age"], profile.loc[c, "debt_ratio"]
+        if debt <= debt_mean:
+            names[c] = "저부채 안정층"
+        elif age < 40:
+            names[c] = "고부채 2030 청년층"
+        elif age >= 50:
+            names[c] = "고부채 5060 장년층"
+        else:
+            names[c] = "고부채 4050 중년층"
+    if len(set(names.values())) < len(names):  # 같은 이름이 두 번 나오면 구분이 안 되므로 평균값을 덧붙인다
+        names = {c: f"{v} (나이 {profile.loc[c, 'age']:.0f}, 부채 {profile.loc[c, 'debt_ratio']:.2f})"
+                 for c, v in names.items()}
+    return {int(c): names[c] for c in sorted(names)}
 
 
 def profile_clusters(df: pd.DataFrame, labels: np.ndarray) -> tuple[pd.DataFrame, dict[int, str]]:
@@ -185,9 +197,15 @@ def plot_pca(X: np.ndarray, labels: np.ndarray, names: dict[int, str], km: KMean
                    label=f"군집 {c}: {names[c]} ({m.sum():,}명)")
     ax.scatter(C[:, 0], C[:, 1], marker="X", s=220, c=[PALETTE[c] for c in range(len(C))],
                edgecolor="black", linewidth=1.2)
+    mid = C.mean(axis=0)
     for c, (cx, cy) in enumerate(C):
-        ax.annotate(f"중심 {c}", (cx, cy), xytext=(8, 8), textcoords="offset points", fontsize=9,
-                    fontweight="bold", bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.8))
+        # 중심끼리 가까워 이름표가 겹치지 않도록, 중심들의 가운데에서 바깥쪽으로 이름표를 민다
+        d = np.array([cx, cy]) - mid
+        d = d / (np.linalg.norm(d) + 1e-9) * 34
+        ax.annotate(f"중심 {c}", (cx, cy), xytext=(d[0], d[1]), textcoords="offset points", fontsize=9,
+                    ha="center", va="center", fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.85),
+                    arrowprops=dict(arrowstyle="-", color="black", lw=0.6))
     ax.set_xlabel(f"PC1 (설명된 분산 {evr[0] * 100:.1f}%)")
     ax.set_ylabel(f"PC2 (설명된 분산 {evr[1] * 100:.1f}%)")
     ax.set_title(f"K-Means(K={CHOSEN_K}) 군집의 PCA 2차원 산점도\n"
@@ -244,10 +262,10 @@ def plot_profile(profile: pd.DataFrame, df: pd.DataFrame, names: dict[int, str])
 
 
 def main() -> None:
+    df = load_data()  # 입력을 먼저 읽고, 성공한 뒤에 로그 파일을 만든다
     tee = Tee("analysis_clustering")
     start = time.time()
     setup_korean_font()
-    df = load_data()
     check_preprocessing(df)
 
     scaler = StandardScaler().fit(df[FEATURES])
