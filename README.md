@@ -38,6 +38,11 @@
   - [K-Means: 직접 구현 vs scikit-learn](#k-means-직접-구현-vs-scikit-learn)
   - [SHAP 계산 방법과 중요도 방법](#shap-계산-방법과-중요도-방법)
   - [Random Forest vs Gradient Boosting](#random-forest-vs-gradient-boosting)
+- [관련 논문과 방법론 계보](#관련-논문과-방법론-계보)
+  - [관련 논문](#관련-논문)
+  - [모델 설명(XAI) 계보: 이 과제의 방법은 어디쯤인가](#모델-설명xai-계보-이-과제의-방법은-어디쯤인가)
+  - [군집의 계보 (짧게)](#군집의-계보-짧게)
+  - [이 과제의 한계를 푸는 후속 방법](#이-과제의-한계를-푸는-후속-방법)
 - [요구 사항별 위치](#요구-사항별-위치)
 - [할 일](#할-일)
 - [데이터셋](#데이터셋)
@@ -121,6 +126,7 @@ XGBoost, LightGBM 같은 외부 모델링 라이브러리는 설치하지도 실
 | 8 | `uv run python src/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
 | 9 | `uv run streamlit run src/app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
 | 10 | `uv run python src/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
+| 11 | `uv run python src/xai_lineage.py` | 모델 설명(XAI) 계보 그림 (데이터·모델 없이 바로 실행) | `figures/xai_lineage.png` |
 
 1단계의 출력은 `logs/data_gen.log`로 저장하려면 `uv run python src/data_gen.py | tee logs/data_gen.log`로 실행한다. 2단계는 K마다 시작점(seed)을 5번 바꿔 Silhouette을 다시 재는 안정성 확인 때문에 가장 오래 걸린다(CPU가 한가하면 1~2분, 바쁘면 10분 이상). 3단계는 GridSearchCV(12조합 × 5겹) 때문에 1~2분 걸린다.
 
@@ -148,7 +154,8 @@ codyssey_A5-2/
 │   ├── simple_kmeans.py              # NumPy로 직접 만든 K-Means (비교·그림용)
 │   ├── analysis_cluster_compare.py   # 보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
 │   ├── app.py                        # 보너스 1: Streamlit 대시보드
-│   └── check_app.py                  # app.py 자동 점검 (Streamlit AppTest)
+│   ├── check_app.py                  # app.py 자동 점검 (Streamlit AppTest)
+│   └── xai_lineage.py                # 모델 설명(XAI) 계보 그림
 ├── finance_data.csv                  # (git 제외) src/data_gen.py가 만든 데이터
 ├── figures/                      # 그림 PNG + Force Plot HTML
 ├── logs/                         # 실행 로그 (문서의 모든 숫자의 출처)
@@ -780,12 +787,12 @@ uv run streamlit run src/app.py
 
 | 방법 | 시작점 | inertia (10번) | 반복 횟수 | 시간 | 분석 결과와 같은 정도 (ARI) |
 |---|---|---|---|---|---|
-| 직접 구현 ([`src/simple_kmeans.py`](src/simple_kmeans.py), NumPy 30줄) | 무작위 고객 4명, 1번 | 평균 43,712 (43,138~44,292) | 33~103 | 0.11초 | 0.33 |
-| 직접 구현 × 10번 중 최선 | 위를 10번 | **43,138** | 61 | 1.06초 | 0.93 |
-| sklearn `init="random", n_init=1` | 무작위 1번 | 평균 43,692 (43,188~44,427) | 32~56 | 0.02초 | 0.17 |
-| sklearn `init="k-means++", n_init=1` | k-means++ 1번 | 평균 43,687 (43,163~44,241) | 21~63 | 0.02초 | 0.19 |
-| **sklearn `k-means++`, `n_init=10`, lloyd (분석에 씀)** | k-means++ 10번 중 최선 | **43,140** | 40 | 0.12초 | 1.00 |
-| sklearn `k-means++`, `n_init=10`, elkan | 같음 | 43,140 | 40 | 0.30초 | 1.00 |
+| 직접 구현 ([`src/simple_kmeans.py`](src/simple_kmeans.py), NumPy 30줄) | 무작위 고객 4명, 1번 | 평균 43,712 (43,138~44,292) | 33~103 | 0.09초 | 0.33 |
+| 직접 구현 × 10번 중 최선 | 위를 10번 | **43,138** | 61 | 0.90초 | 0.93 |
+| sklearn `init="random", n_init=1` | 무작위 1번 | 평균 43,692 (43,188~44,427) | 32~56 | 0.04초 | 0.17 |
+| sklearn `init="k-means++", n_init=1` | k-means++ 1번 | 평균 43,687 (43,163~44,241) | 21~63 | 0.04초 | 0.19 |
+| **sklearn `k-means++`, `n_init=10`, lloyd (분석에 씀)** | k-means++ 10번 중 최선 | **43,140** | 40 | 0.20초 | 1.00 |
+| sklearn `k-means++`, `n_init=10`, elkan | 같음 | 43,140 | 40 | 0.34초 | 1.00 |
 
 | | 직접 구현 | scikit-learn `KMeans` 안에서 일어나는 일 |
 |---|---|---|
@@ -797,8 +804,8 @@ uv run streamlit run src/app.py
 **결과 해석**
 1. **같은 알고리즘이면 거의 같은 곳에 도착한다.** 직접 구현 10번 중 최선(43,138)과 sklearn(43,140)의 차이는 2.6, 비율로 0.006%다. 두 결과의 ARI는 0.93으로 거의 같은 나눔이다. 완전히 같지 않은 것은 경계 고객 일부가 다르게 배정된 서로 다른 지역 최소이기 때문인데, 품질(inertia)은 사실상 같다.
 2. **시작점 한 번만으로는 불안정하다.** 직접 구현이든 sklearn이든 한 번만 돌리면 ARI가 0.17~0.33이다. 무리가 뚜렷하지 않은 데이터라 시작점마다 다른 지역 최소에 멈춘다. 이 과제에서는 `n_init=10`이 사실상 필수다. k-means++도 1번만 돌리면 결과의 질이 무작위 시작과 비슷했다(10번 평균 inertia 43,687 vs 43,692). k-means++는 무리가 뚜렷할 때 좋은 시작점을 잘 찾는데, 이 데이터에는 뚜렷한 무리가 없다.
-3. **Elkan이 오히려 2.5배 느렸다.** Elkan은 무리가 서로 멀리 떨어져 있을 때 계산을 많이 건너뛴다. 이 데이터처럼 경계가 붙어 있으면 건너뛸 것이 적고 추가 기록 비용만 든다. sklearn 기본값이 lloyd인 이유와 같다.
-4. **속도**: sklearn 1회 0.02초 vs 직접 구현 1회 0.11초. 같은 계산을 C로 묶어서 한 결과다.
+3. **Elkan이 오히려 약 1.8배 느렸다**(0.34초 vs 0.20초). Elkan은 무리가 서로 멀리 떨어져 있을 때 계산을 많이 건너뛴다. 이 데이터처럼 경계가 붙어 있으면 건너뛸 것이 적고 추가 기록 비용만 든다. sklearn 기본값이 lloyd인 이유와 같다.
+4. **속도**: sklearn 1회 약 0.04초 vs 직접 구현 1회 0.09초([logs/framework_compare.log](logs/framework_compare.log)). 같은 계산을 C로 묶어서 한 결과다. 시간은 컴퓨터 상태에 따라 달라진다.
 
 ### SHAP 계산 방법과 중요도 방법
 
@@ -837,6 +844,187 @@ XGBoost, LightGBM은 명세가 쓰지 말라고 한 외부 라이브러리라 �
 3. **나머지 3개 변수 비중은 Boosting이 더 크다 (7% vs 3%).** 얕은 나무를 차례로 쌓는 Boosting은 앞 나무가 남긴 작은 오차를 노이즈 변수로도 맞추려 하는 것으로 보인다. 학습률을 낮추거나 조기 종료를 쓰면 줄어들 것이다(이 저장소에서는 시험하지 않았다).
 4. **Random Forest를 유지한 이유**: AUC 차이가 작고, 나무를 독립적으로 만들어 설명(확률 단위 SHAP)이 직관적이며, 명세가 Random Forest를 예로 든다.
 
+
+## 관련 논문과 방법론 계보
+
+[모델 구조와 동작 원리](#모델-구조와-동작-원리)의 "원 논문에서" 칸은 이 과제가 **직접 쓴** 알고리즘(K-Means, PCA, Random Forest, SHAP, DBSCAN, Ward)의 원 논문이다. 이 장은 그 바깥을 다룬다. (1) 비교에 쓴 방법(MDI, Permutation, Kernel SHAP, k-means++, Elkan)의 출처, (2) "AI의 판정 이유를 설명한다"는 문제를 예전에는 어떻게 풀었고 그 흐름에서 이 과제의 SHAP이 어디쯤인지, (3) 이 과제의 한계를 푸는 후속 방법이다.
+
+### 관련 논문
+
+원문 PDF를 내려받아 텍스트를 뽑은 뒤, 아래 인용문이 원문에 있는지 직접 확인했다(줄바꿈 하이픈만 정리). 원문을 구하지 못한 논문은 인용 없이 서지와 요약만 적고 "못 함"으로 표시했다.
+
+| 방법 | 이 저장소의 코드 | 원 논문 | 원문 확인 |
+|---|---|---|---|
+| K-Means (배정·이동 반복) | `KMeans(algorithm="lloyd")`, [`src/simple_kmeans.py`](src/simple_kmeans.py) | Lloyd 1982 | 확인 ([위](#원-논문에서-lloyd-1982-least-squares-quantization-in-pcm)) |
+| "k-means"라는 이름 | | MacQueen 1967 | 못 함 |
+| k-means++ 시작점 | `KMeans(init="k-means++")` (sklearn 기본) | Arthur & Vassilvitskii 2007 | 확인 |
+| Elkan 가속 | [`src/framework_compare.py`](src/framework_compare.py) `algorithm="elkan"` | Elkan 2003 | 확인 |
+| PCA | `PCA` | Pearson 1901 | 확인 ([위](#원-논문에서-pearson-1901-on-lines-and-planes-of-closest-fit-to-systems-of-points-in-space)) |
+| PCA ("주성분"이라는 이름) | | Hotelling 1933 | 못 함 |
+| Random Forest | `RandomForestClassifier` | Breiman 2001 | 확인 ([위](#원-논문에서-breiman-2001-random-forests)) |
+| 트리 기본 중요도 (MDI) | `model.feature_importances_` ([로그](logs/analysis_shap.log) [9]) | CART (Breiman 외 1984)의 불순도 감소 | 못 함 (Friedman 2001 §8.1이 출처로 인용하는 것만 확인) |
+| MDI의 편향 | 같은 곳 | Strobl 외 2007 | 초록 확인 |
+| Permutation Importance | `permutation_importance` ([로그](logs/analysis_shap.log) [9]) | Breiman 2001 §10 | 확인 |
+| Dependence Plot의 뿌리 (부분 의존) | `shap.dependence_plot` | Friedman 2001 §8.2 | 확인 |
+| Shapley 값 | [`src/shap_bruteforce.py`](src/shap_bruteforce.py) | Shapley 1953 | 못 함 (SHAP 2017 참고문헌 [6]으로 서지만 확인) |
+| SHAP, Kernel SHAP | `shap.TreeExplainer`, `shap.KernelExplainer` ([`src/framework_compare.py`](src/framework_compare.py)) | Lundberg & Lee 2017 | 확인 ([위](#원-논문에서-lundberg--lee-2017-lundberg-외-2020)) |
+| Tree SHAP (path / interventional) | `shap.TreeExplainer(model)`, `feature_perturbation="interventional"` | Lundberg 외 2020 | 확인 ([위](#원-논문에서-lundberg--lee-2017-lundberg-외-2020)) |
+| path와 interventional 중 무엇을 고르나 | [SHAP 계산 방법과 중요도 방법](#shap-계산-방법과-중요도-방법)의 결과 2 | Chen 외 2020, Janzing 외 2019 | 확인 |
+| LIME (비교만, 실행 안 함) | | Ribeiro 외 2016 | 확인 |
+| 반사실 설명, 행동 제안 (비교만) | | Wachter 외 2017, Ustun 외 2019 | 확인 |
+| DBSCAN | `DBSCAN` | Ester 외 1996 | 확인 ([위](#원-논문에서-ester-외-1996-dbscan)) |
+| Ward 연결 | `AgglomerativeClustering(linkage="ward")` | Ward 1963 | 못 함 |
+| Silhouette | `silhouette_score` | Rousseeuw 1987 | 못 함 |
+
+**비교에 쓴 방법 세 가지의 원문**
+
+**D. Arthur, S. Vassilvitskii, "k-means++: The Advantages of Careful Seeding," SODA 2007.** ([저자 사본](https://theory.stanford.edu/~sergei/papers/kMeansPP-soda.pdf))
+
+> "Choose the next center ci, selecting ci = x′ ∈ X with probability D(x′)² / Σ D(x)²." (Section 2.2, p. 3, Step 1b; 분수 기호만 한 줄로 옮김)
+
+D(x)는 고객 x에서 이미 고른 중심 중 가장 가까운 것까지의 거리다. 거리의 **제곱**에 비례해 다음 중심을 뽑으니, 먼 고객일수록 뽑히기 쉽다. 예를 들어 이미 고른 중심에서 거리 1, 2, 3인 고객 세 명이면 뽑힐 확률은 1 : 4 : 9다. 이 과제에서는 k-means++를 1번만 써도 무작위 시작과 품질이 같았다(10번 평균 inertia 43,687 vs 43,692, [K-Means: 직접 구현 vs scikit-learn](#k-means-직접-구현-vs-scikit-learn)). 먼 점을 고르는 장치는 무리가 서로 떨어져 있을 때 힘을 쓰는데, 이 데이터에는 떨어진 무리가 없기 때문이다.
+
+**C. Elkan, "Using the Triangle Inequality to Accelerate k-Means," ICML 2003.** ([AAAI 사본](https://cdn.aaai.org/ICML/2003/ICML03-022.pdf))
+
+> "If a point is far away from a center, it is not necessary to calculate the exact distance between the point and the center in order to know that the point should not be assigned to this center." (Section 1, p. 1)
+
+확실히 먼 중심은 거리를 다시 재지 않고 건너뛴다. 초록은 이 방법이 군집 수가 늘수록 더 효과적이라고 적었다. 이 과제는 군집 4개에 경계가 붙어 있어 건너뛸 것이 적었고, 그래서 elkan이 lloyd보다 느렸다([로그](logs/framework_compare.log) [1]).
+
+**L. Breiman, "Random Forests," 2001, Section 10 (Permutation Importance).** ([저자 공개본](https://www.stat.berkeley.edu/~breiman/randomforest2001.pdf))
+
+> "A forest of trees is impenetrable as far as simple interpretations of its mechanism go." (Section 10, p. 18)
+>
+> "After each tree is constructed, the values of the mth variable in the out-of-bag examples are randomly permuted and the out-of-bag data is run down the corresponding tree." (Section 10, p. 18)
+
+Random Forest를 만든 사람이 직접 "숲은 들여다볼 수 없다"고 적고, 그 해결책으로 **변수 하나를 섞어서 성능이 얼마나 떨어지는지** 재는 방법을 냈다. 원 논문은 나무마다 학습에 안 쓴 고객(out-of-bag)으로 오분류율 증가를 쟀고, 이 저장소는 sklearn `permutation_importance`로 테스트 고객 2,000명의 AUC 하락을 쟀다. 재료가 다를 뿐 생각은 같다. 연소득을 섞자 AUC가 0.942 → 0.719로 0.223 떨어졌다([로그](logs/analysis_shap.log) [9]).
+
+### 모델 설명(XAI) 계보: 이 과제의 방법은 어디쯤인가
+
+![모델 설명(XAI) 계보](figures/xai_lineage.png)
+
+그림은 [`src/xai_lineage.py`](src/xai_lineage.py)가 그린다. 주황색 상자가 이 과제에서 실제로 계산한 방법(MDI, Permutation, Kernel SHAP, Tree SHAP)이다. 상자는 연도 비율이 아니라 시기별 칸에 놓았다(2001년과 2017년에 방법이 몰려 있어서). 연도는 원문이나 SHAP 2017의 참고문헌 목록에서 확인한 것만 적었고, 선형 계수는 시작 연도를 하나로 정할 수 없어 연도를 적지 않았다.
+
+#### 1. 갈래마다 무엇이 바뀌었나
+
+| 갈래 | 질문 | 대표 방법 | 무엇이 바뀌었나 | 이 과제에서 |
+|---|---|---|---|---|
+| 본래 해석 가능한 모델 | 모델 자체를 읽을 수 있게 만들면? | 선형·로지스틱 회귀 계수, CART 결정 나무(1984) | 계수 하나 = 변수 하나의 무게. 읽기 쉽지만 복잡한 규칙은 못 배운다 | 쓰지 않음. 나무 200그루의 숲은 사람이 읽을 수 없다 |
+| 모델 전체의 변수 중요도 | 모델 **전체**에서 어떤 변수가 중요한가? | MDI, Permutation(Breiman 2001), 부분 의존(Friedman 2001), MDI 편향 지적(Strobl 2007) | 학습 때 기록(MDI) → 섞어서 성능을 다시 재기(Permutation). 값의 종류가 많은 변수를 부풀리는 MDI의 문제를 Permutation이 줄였다 | MDI 5.0%, Permutation 0.2%를 노이즈 3변수에 줌 ([트리 기본 중요도와 SHAP 비교](#트리-기본-중요도와-shap-비교)) |
+| 국소 근사 (모델 무관) | 고객 **한 명** 주변에서 모델을 단순하게 흉내 내면? | LIME(2016) | 어떤 모델이든 "이 고객 근처"만 선형 모델로 맞춘다. 고객 한 명 단위 설명이 처음 쉬워졌다. 다만 근처의 범위·가중치를 사람이 정한다 | 실행 안 함 (명세 밖 라이브러리) |
+| 협력 게임 (Shapley) | 예측을 변수들에게 **공정하게 나누면**? | Shapley 값(1953) → Shapley regression(2001) → Shapley sampling(2014) → SHAP·Kernel SHAP(2017) → Tree SHAP(2020) | 몫을 나누는 "공정함"을 세 성질로 정하면 답이 하나뿐(Shapley 값)이다. SHAP은 LIME 등 6가지 방법을 이 하나로 묶었고, Tree SHAP은 나무 모델에서 지수 시간 계산을 다항 시간으로 줄였다 | **분석 전체가 Tree SHAP**. Kernel SHAP과 interventional은 비교용 |
+| 기울기 기반 (신경망) | 신경망에서 입력을 조금 바꾸면 출력이 얼마나 변하나? | LRP(2015), DeepLIFT(2017), Integrated Gradients(2017) | 신경망의 기울기를 따라 몫을 나눈다. 빠르지만 신경망 전용 | 해당 없음 (나무 모델) |
+| 반사실·행동 제안 | 무엇을 **바꾸면** 결과가 바뀌나? | 반사실 설명(Wachter 2017), Actionable Recourse(Ustun 2019) | "왜?"에서 "어떻게 하면?"으로. 바꿀 수 있는 변수(소득, 부채)만 써서 승인까지의 최소 변화를 찾는다 | 직접 계산 안 함. 대시보드에서 값을 바꿔 보는 것이 가장 가깝다 |
+| 기준 분포·인과 | 변수를 "모른다"를 무엇으로 채우나? | Janzing 2019, Chen 2020, 인과 Shapley(Heskes 2020) | 같은 SHAP이라도 빈칸을 채우는 방식에 따라 값이 달라진다는 것을 정리했다 | path와 interventional에서 연소득 SHAP 부호가 반대 ([SHAP 계산 방법과 중요도 방법](#shap-계산-방법과-중요도-방법)) |
+
+**한 줄 요약**: "모델 전체의 중요도 순위"(MDI, Permutation) → "고객 한 명의 설명"(LIME) → "고객 한 명의 설명을 공정하게, 더하면 예측이 되도록"(SHAP) → "무엇을 바꾸면 되나"(반사실)로 질문이 바뀌어 왔다. 이 과제는 셋째 단계(Tree SHAP)에 있고, 둘째 단계 이전의 방법(MDI, Permutation)과 나란히 비교했다.
+
+#### 2. 원문에서 확인한 핵심 문장
+
+**J. H. Friedman, "Greedy Function Approximation: A Gradient Boosting Machine," Annals of Statistics 29(5), 1189–1232, 2001.** ([사본](https://cafri-labs.github.io/lab-manual/papers/gbm_1.pdf))
+
+> "It is therefore useful to be able to view the partial dependence of the approximation F̂(x) on selected small subsets of the input variables." (Section 8.2, p. 1219)
+
+변수가 많으면 모델 전체를 그릴 수 없으니, 변수 한두 개에 대한 "부분 의존"만 그려 보자는 제안이다. 이 과제의 [Dependence Plot](#dependence-plot-인사이트)이 이 생각의 후손이다. 차이는 부분 의존 그림이 **평균 곡선 하나**인 반면, SHAP Dependence Plot은 **고객마다 점 하나**를 찍어 같은 연체 횟수에서도 고객마다 몫이 다른 것(상호작용)을 보여 준다는 점이다.
+
+**C. Strobl, A.-L. Boulesteix, A. Zeileis, T. Hothorn, "Bias in random forest variable importance measures: Illustrations, sources and a solution," BMC Bioinformatics 8:25, 2007.** ([PubMed 초록](https://pubmed.ncbi.nlm.nih.gov/17254353/), 본문은 받지 못해 초록만 확인)
+
+> "We show that random forest variable importance measures are a sensible means for variable selection in many applications, but are not reliable in situations where potential predictor variables vary in their scale of measurement or their number of categories." (Abstract, Background)
+
+변수마다 값의 종류 수가 다르면 Random Forest의 중요도를 믿기 어렵다는 지적이다. 이 과제에서 생성 규칙에 없는 나이(50가지 값)·소비 점수(99가지 값)·카드 수(9가지 값)가 MDI로 합 5.0%를 받고, 그중 값 종류가 가장 적은 카드 수가 가장 작은 1.0%를 받은 것이 이 현상이다([로그](logs/analysis_shap.log) [9]).
+
+**M. T. Ribeiro, S. Singh, C. Guestrin, "'Why Should I Trust You?': Explaining the Predictions of Any Classifier," KDD 2016.** ([arXiv](https://arxiv.org/abs/1602.04938))
+
+> "The overall goal of LIME is to identify an interpretable model over the interpretable representation that is locally faithful to the classifier." (Section 3, p. 3)
+
+"locally faithful"은 **이 고객 근처에서만** 원래 모델과 비슷하면 된다는 뜻이다. 숲 전체를 읽을 수 없으니 고객 한 명 주변만 직선으로 흉내 낸다.
+
+**S. M. Lundberg, S.-I. Lee, NeurIPS 2017 (SHAP).** ([arXiv](https://arxiv.org/abs/1705.07874))
+
+> "The LIME choices for these parameters are made heuristically; using these choices, Equation 2 does not recover the Shapley values." (Section 4.1, p. 5)
+
+LIME은 "근처"의 가중치를 경험으로 정했고, 그래서 덧셈 검산(local accuracy) 같은 성질이 깨질 수 있다. SHAP은 같은 회귀 틀에서 가중치를 Shapley 값이 나오도록 정해 이 문제를 풀었다(Kernel SHAP). 이 과제의 Kernel SHAP이 interventional Tree SHAP과 최대 0.0015 차이로 거의 같았던 것이 이 연결이다([로그](logs/framework_compare.log) [2]).
+
+**H. Chen, J. D. Janizek, S. Lundberg, S.-I. Lee, "True to the Model or True to the Data?," 2020.** ([arXiv](https://arxiv.org/abs/2006.16234))
+
+> "Applicants who have been denied loans may want an explanation for why they were denied, and to understand what they would have to change to receive a loan" (Section 4.1, p. 4)
+
+바로 이 과제와 같은 대출 거절 상황을 예로 들어, 이때는 은행이 쓰는 **그 모델의 계산**에 충실한 설명(interventional)이 맞다고 주장했다. 반대로 데이터 속 변수들의 관계에 충실한 설명이 필요한 경우(예: 생물학 연구)에는 관측 분포 방식이 맞다고 했다. 이 저장소는 path 방식(학습 고객이 각 가지로 간 비율로 빈칸을 채움, 기준값 0.500)으로 설명했고, interventional로 바꾸면 고객 #861의 연소득 SHAP이 −0.085 → +0.047로 부호가 바뀐다([SHAP 계산 방법과 중요도 방법](#shap-계산-방법과-중요도-방법)). 이 과제는 변수끼리 상관이 거의 없어(최대 0.031) 두 방식의 차이는 대부분 **기준 고객을 누구로 잡았나**(class_weight 무게 반영 여부)에서 나온다. 실제 고객 안내에 쓴다면 이 논문의 주장대로 interventional을 쓰고 기준 고객을 "실제 신청 고객 평균"으로 밝히는 것이 더 맞다.
+
+D. Janzing, L. Minorics, P. Blöbaum, "Feature relevance quantification in explainable AI: A causal problem," 2019([arXiv](https://arxiv.org/abs/1910.13413))도 같은 질문을 인과 관점에서 다뤄, 빠진 변수를 조건부가 아니라 **조건 없는 평균**(interventional)으로 채우는 것이 개념상 맞다고 결론지었다(초록에서 확인).
+
+**S. Wachter, B. Mittelstadt, C. Russell, "Counterfactual Explanations without Opening the Black Box: Automated Decisions and the GDPR," arXiv:1711.00399, 2017.** ([arXiv](https://arxiv.org/abs/1711.00399))
+
+> "You were denied a loan because your annual income was £30,000. If your income had been £45,000, you would have been offered a loan." (Section II, arXiv판 p. 5)
+
+SHAP은 "연체 횟수가 확률을 +0.338 올렸다"고 말하지만, "무엇을 바꾸면 승인되나"는 말하지 않는다. 반사실 설명은 바로 그 질문에 답한다. 이 저장소의 [대시보드 점검](#보너스-1-인터랙티브-대시보드-streamlit)에서 다른 값은 그대로 두고 연체만 0회 → 2회로 바꾸면 1.5%(승인) → 63.1%(거절)가 됐다. 거꾸로 읽으면 "연체가 0회였다면 승인됐을 것"이라는 반사실 문장이다([로그](logs/check_app.log)).
+
+**B. Ustun, A. Spangher, Y. Liu, "Actionable Recourse in Linear Classification," FAT\* 2019.** ([arXiv](https://arxiv.org/abs/1809.06514))
+
+> "In the context of machine learning, we define recourse as the ability of a person to obtain a desired outcome from a fixed model." (Section 1, p. 1)
+
+"recourse"는 고정된 모델에서 사람이 스스로 원하는 결과(승인)를 얻을 수 있는 능력이다. 초록은 이를 소득처럼 **바꿀 수 있는 변수**만 바꿔서 얻는 것으로 정하고, 나이나 결혼 여부처럼 바꿀 수 없는 변수와 구분한다. 바꿀 수 있는 것만으로 승인에 이르는 길이 있는지 따진다. 이 저장소가 [실행 제언](#실행-제언)에서 "거절 사유는 행동으로 바꿀 수 있는 세 변수(소득 증빙, 연체 기록, 부채 비율)로만 안내한다"고 정한 것과 같은 방향이다. 다만 이 논문은 선형 모델을 대상으로 정수 계획법으로 푸는 방법이라, 이 저장소의 Random Forest에 바로 쓰지는 않았다.
+
+#### 3. 숫자로 본 흐름: 설명이 "진짜 중요한 변수"를 찾았나
+
+설명 방법에는 이미지 분류의 정확도 같은 공인 점수판이 없다. 정답이 "모델이 실제로 쓴 변수"인데, 보통은 그것을 모르기 때문이다. 그래서 원 논문들은 **정답을 아는 모델**을 일부러 만들어 시험한다. LIME 논문이 쓴 방법과 이 과제가 쓴 방법이 같다.
+
+| 시험 | 정답을 아는 이유 | 결과 | 출처 |
+|---|---|---|---|
+| LIME 논문: 책 리뷰 데이터, 변수를 10개 이하만 쓰는 로지스틱 회귀 | 모델이 쓴 변수를 안다 | 중요 변수를 찾은 비율(recall): 무작위 17.4%, parzen 72.8%, greedy 64.3%, **LIME 92.1%** | Ribeiro 외 2016, Figure 6(a), p. 6 |
+| 같은 데이터, 결정 나무 | 같음 | 무작위 20.6%, parzen 78.9%, greedy 37.0%, **LIME 97.0%** | Figure 6(b) |
+| DVD 리뷰 데이터, 로지스틱 회귀 / 결정 나무 | 같음 | LIME 90.2% / 97.8% (greedy 63.4% / 47.6%) | Figure 7 |
+| **이 과제**: 생성 규칙을 아는 합성 데이터 | 신용 점수 = 소득·연체·부채만으로 만듦 | 규칙 비율 47 : 29 : 24, SHAP 상위 3개 비율 47 : 30 : 23. 규칙에 없는 3변수 몫: MDI 5.0%, SHAP 3.2%, Permutation 0.2% | [Global SHAP 해석](#global-shap-해석), [로그](logs/analysis_shap.log) [3], [9] |
+
+LIME 표에서 greedy(변수를 하나씩 빼 보는 방법)가 결정 나무에서 37.0%로 떨어진 이유를 원 논문은 "변수 하나만 바꾸면 예측이 안 변하는 경우가 많아서"라고 적었다. 나무 모델은 여러 변수가 함께 갈림길을 정하기 때문이다. 이 과제의 [직접 계산](#직접-계산해-보기-shap-값-하나는-어떻게-나오나)에서 연체 횟수의 몫이 다른 변수를 모를 때 +0.253, 다 알 때 +0.435로 달랐던 것이 같은 현상이다. SHAP은 하나씩 빼는 대신 모든 순서(720가지)를 평균해서 이 문제를 피한다.
+
+#### 4. 이 과제의 결과와 계보의 연결
+
+| 이 과제에서 본 것 (숫자) | 계보에서의 위치 | 의미 |
+|---|---|---|
+| MDI가 노이즈 3변수에 5.0%, Permutation은 0.2% | Breiman 2001 §10, Strobl 2007 | 학습 기록을 더하는 방법(MDI)에서 다시 재 보는 방법(Permutation)으로 넘어간 이유가 이 과제에서도 그대로 나왔다 |
+| Kernel SHAP 고객 1명 0.129초, Tree SHAP(path) 0.006초 | Lundberg & Lee 2017 → Lundberg 외 2020 | 모델을 가리지 않는 근사(Kernel)에서 나무 전용 정확 계산(Tree)으로 오며 약 20배 빨라졌다. 변수가 6개뿐이라 Kernel도 거의 정확했다 |
+| path와 interventional에서 연소득 SHAP −0.085 vs +0.047 | Chen 2020, Janzing 2019 | SHAP 다음 세대의 핵심 논쟁("빈칸을 무엇으로 채우나")이 이 과제에서도 부호를 바꿀 만큼 컸다 |
+| Dependence Plot의 연체 0 → 1회 계단 | Friedman 2001의 부분 의존 → SHAP Dependence | 평균 곡선 대신 고객마다 점을 찍어 같은 값에서의 흩어짐(상호작용)까지 보였다 |
+| 대시보드에서 연체 0 → 2회로 바꾸면 1.5% → 63.1% | Wachter 2017, Ustun 2019 | "왜?"(SHAP) 다음 질문인 "무엇을 바꾸면?"을 손으로 확인한 셈이다. 자동으로 최소 변화를 찾지는 않는다 |
+
+### 군집의 계보 (짧게)
+
+군집화도 같은 방식으로 정리하면 이 과제의 K-Means는 가장 오래된 갈래에 있다. 보너스 2에서 비교한 Ward와 DBSCAN은 그다음 갈래다.
+
+| 시기 | 방법 | 무엇이 바뀌었나 | 이 과제 | 원문 확인 |
+|---|---|---|---|---|
+| 1957 (출판 1982) | Lloyd 알고리즘 (k-means) | 중심과 배정을 번갈아 맞춘다 | **분석에 씀** (K=4) | 확인 |
+| 1963 | Ward 계층 군집 | 합칠 때 늘어나는 퍼짐이 가장 작은 둘을 합친다. K를 나중에 정한다 | 보너스 2 (ARI 0.38) | 못 함 |
+| 1996 | DBSCAN (밀도 기반) | 빽빽한 곳만 군집, 나머지는 노이즈. 모양이 둥글지 않아도 된다 | 보너스 2 (군집 1개) | 확인 |
+| 2001 | 스펙트럴 군집 (Ng, Jordan, Weiss) | 점들의 이웃 관계를 행렬로 만들고 그 고유벡터 공간에서 k-means | 안 씀 | 확인 |
+| 2003, 2007 | Elkan 가속, k-means++ | 같은 k-means를 더 빠르게, 더 좋은 시작점에서 | 비교에 씀 | 확인 |
+| 2016 | DEC (딥 임베딩 군집, Xie 외) | 신경망으로 "군집이 잘 되는 좌표"를 배우면서 동시에 군집 | 안 씀 | 확인 |
+
+스펙트럴 군집 논문은 k-means의 약점을 이렇게 짚었다.
+
+> "K-means easily fails when clusters do not correspond to convex regions" (Ng, Jordan, Weiss 2001, Section 4, p. 6)
+
+볼록한(둥글게 뭉친) 모양이 아닌 군집, 예를 들어 초승달이나 고리 모양은 중심 하나로 대표할 수 없다는 뜻이다. DEC 논문(ICML 2016) Table 2(p. 5)에는 같은 데이터에서 군집 정확도를 비교한 숫자가 있다.
+
+| 방법 | MNIST (손글씨 숫자) | REUTERS-10k (뉴스 기사) |
+|---|---|---|
+| k-means | 53.49% | 52.42% |
+| DEC w/o backprop (좌표를 고정) | 79.82% | 70.05% |
+| DEC | **84.30%** | **72.17%** |
+
+이미지·글처럼 원래 좌표(픽셀, 단어 빈도)가 군집에 맞지 않는 데이터에서는 좌표를 배우는 것이 크게 도왔다. 이 과제의 입력 6개는 서로 상관이 거의 없고(최대 0.031) 뚜렷한 덩어리가 없다(Silhouette 0.13). 이런 데이터에서는 좌표를 새로 배워도 **없는 덩어리를 만들 수는 없으므로**, 더 복잡한 군집법보다 K-Means로 구역을 나누고 해석에 집중한 선택이 맞다고 본다(DEC를 이 데이터에 직접 돌려 보지는 않았다).
+
+### 이 과제의 한계를 푸는 후속 방법
+
+[한계와 추가 실험](#한계와-추가-실험)의 각 한계에 대해, 그 한계를 직접 다루는 후속 방법을 짝지었다. 이 저장소에서는 실행하지 않았다.
+
+| 이 과제의 한계 (숫자) | 후속 방법 | 대표 | 무엇을 해 주나 | 정직한 한계 |
+|---|---|---|---|---|
+| SHAP은 인과가 아니다 | 인과 Shapley 값 | Heskes 외 2020 ([arXiv](https://arxiv.org/abs/2011.01625)) | 변수 사이의 원인-결과 그래프를 주면, 그 구조를 반영해 몫을 나눈다 | 인과 그래프를 사람이 알아야 한다. 이 데이터는 생성 규칙을 알지만 실제 금융 데이터는 모른다 |
+| path와 interventional에서 부호가 바뀜 (연소득 −0.085 vs +0.047) | 목적에 맞는 가치 함수 선택 | Chen 외 2020, Janzing 외 2019 | 대출 거절 설명에는 "모델에 충실한" interventional을 쓰라는 근거 | 기준 고객(배경 데이터)을 누구로 할지는 여전히 사람이 정한다 |
+| SHAP은 "무엇을 바꾸면 되나"를 말하지 않음 | 반사실 설명, Actionable Recourse | Wachter 외 2017, Ustun 외 2019 | 승인에 이르는 최소 변화(예: 부채 비율 0.49 → 얼마)를 찾아 준다 | 반사실은 여러 개일 수 있고, 현실에서 실행 가능한지(소득을 한 달에 올릴 수 있나)는 따로 따져야 한다 |
+| 변수 중요도가 모델마다 다를 수 있음 | Model Class Reliance | Fisher 외 2019 ([JMLR](http://www.jmlr.org/papers/v20/18-760.html)) | 성능이 비슷한 **여러 모델** 전체에서 변수 중요도의 범위를 준다 | 계산이 무겁다. 이 과제는 RF·GB·HistGB 3개로 비중이 ±4%p 안인 것만 확인했다 ([Random Forest vs Gradient Boosting](#random-forest-vs-gradient-boosting)) |
+| 군집 구조가 약함 (Silhouette 0.13) | 밀도·그래프·딥 군집 | DBSCAN, 스펙트럴, DEC | 둥글지 않은 덩어리, 좌표가 맞지 않는 데이터에서 군집을 찾는다 | 덩어리가 원래 없는 데이터에서는 어떤 방법도 덩어리를 만들지 못한다. 보너스 2의 DBSCAN이 군집 1개로 끝난 것이 그 예다 |
 
 ## 요구 사항별 위치
 
@@ -968,3 +1156,26 @@ XGBoost, LightGBM은 명세가 쓰지 말라고 한 외부 라이브러리라 �
 - P. J. Rousseeuw, [Silhouettes: a graphical aid to the interpretation and validation of cluster analysis](https://doi.org/10.1016/0377-0427(87)90125-7), J. Comput. Appl. Math. 1987
 - M. Ester 외, [A Density-Based Algorithm for Discovering Clusters in Large Spatial Databases with Noise](https://www.aaai.org/Papers/KDD/1996/KDD96-037.pdf), KDD 1996 — DBSCAN
 - [scikit-learn: Clustering](https://scikit-learn.org/stable/modules/clustering.html), [Decomposition (PCA)](https://scikit-learn.org/stable/modules/decomposition.html#pca)
+
+아래는 [관련 논문과 방법론 계보](#관련-논문과-방법론-계보)에서 인용하거나 소개한 문헌이다.
+
+- D. Arthur, S. Vassilvitskii, [k-means++: The Advantages of Careful Seeding](https://theory.stanford.edu/~sergei/papers/kMeansPP-soda.pdf), SODA 2007 — k-means++ 시작점
+- C. Elkan, [Using the Triangle Inequality to Accelerate k-Means](https://cdn.aaai.org/ICML/2003/ICML03-022.pdf), ICML 2003 — Elkan 가속
+- L. Breiman, J. Friedman, R. Olshen, C. Stone, Classification and Regression Trees (CART), 1984 — 결정 나무, 불순도 중요도 (원문 확인 못 함)
+- J. H. Friedman, [Greedy Function Approximation: A Gradient Boosting Machine](https://doi.org/10.1214/aos/1013203451), Annals of Statistics 29(5), 1189–1232, 2001 — 부분 의존 그림(§8.2), Gradient Boosting
+- C. Strobl, A.-L. Boulesteix, A. Zeileis, T. Hothorn, [Bias in random forest variable importance measures](https://doi.org/10.1186/1471-2105-8-25), BMC Bioinformatics 8:25, 2007 — MDI 편향 (초록 확인)
+- A. Fisher, C. Rudin, F. Dominici, [All Models are Wrong, but Many are Useful](http://www.jmlr.org/papers/v20/18-760.html), JMLR 20, 2019 — Model Class Reliance
+- L. S. Shapley, A value for n-person games, Contributions to the Theory of Games 2, 307–317, 1953 — Shapley 값 (원문 확인 못 함)
+- S. Lipovetsky, M. Conklin, Analysis of regression in game theory approach, Applied Stochastic Models in Business and Industry 17(4), 2001 — Shapley regression (원문 확인 못 함)
+- E. Štrumbelj, I. Kononenko, Explaining prediction models and individual predictions with feature contributions, Knowledge and Information Systems 41(3), 2014 — Shapley sampling (원문 확인 못 함)
+- M. T. Ribeiro, S. Singh, C. Guestrin, ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](https://arxiv.org/abs/1602.04938), KDD 2016 — LIME
+- S. Bach 외, On pixel-wise explanations for non-linear classifier decisions by layer-wise relevance propagation, PLoS One 10(7), 2015 — LRP (원문 확인 못 함)
+- A. Shrikumar, P. Greenside, A. Kundaje, [Learning Important Features Through Propagating Activation Differences](https://arxiv.org/abs/1704.02685), 2017 — DeepLIFT (원문 확인 못 함)
+- M. Sundararajan, A. Taly, Q. Yan, [Axiomatic Attribution for Deep Networks](https://arxiv.org/abs/1703.01365), ICML 2017 — Integrated Gradients
+- S. Wachter, B. Mittelstadt, C. Russell, [Counterfactual Explanations without Opening the Black Box](https://arxiv.org/abs/1711.00399), 2017 — 반사실 설명
+- B. Ustun, A. Spangher, Y. Liu, [Actionable Recourse in Linear Classification](https://arxiv.org/abs/1809.06514), FAT* 2019 — 행동 제안
+- D. Janzing, L. Minorics, P. Blöbaum, [Feature relevance quantification in explainable AI: A causal problem](https://arxiv.org/abs/1910.13413), arXiv 2019 — 빠진 변수를 채우는 방식
+- H. Chen, J. D. Janizek, S. Lundberg, S.-I. Lee, [True to the Model or True to the Data?](https://arxiv.org/abs/2006.16234), 2020 — path(관측)와 interventional의 선택
+- T. Heskes, E. Sijben, I. G. Bucur, T. Claassen, [Causal Shapley Values](https://arxiv.org/abs/2011.01625), NeurIPS 2020 — 인과 Shapley 값
+- A. Y. Ng, M. I. Jordan, Y. Weiss, [On Spectral Clustering: Analysis and an algorithm](https://proceedings.neurips.cc/paper_files/paper/2001/file/801272ee79cfde7fa5960571fee36b9b-Paper.pdf), NIPS 2001 — 스펙트럴 군집
+- J. Xie, R. Girshick, A. Farhadi, [Unsupervised Deep Embedding for Clustering Analysis](https://arxiv.org/abs/1511.06335), ICML 2016 — DEC
