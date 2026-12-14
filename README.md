@@ -110,6 +110,19 @@ sudo apt-get update && sudo apt-get install -y git curl ca-certificates fontconf
 curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env && uv sync --locked
 ```
 
+**OrbStack으로 자동 시연 (Mac)**: [OrbStack](https://orbstack.dev/download)을 설치하고 앱을 한 번 실행해 두면, 이 폴더에서 아래 한 줄로 Ubuntu 24.04 LTS 머신 `codyssey`를 만들고(처음 한 번), 이 저장소를 머신 안 `~/codyssey/` 아래로 복사해 위의 설치와 시연을 차례로 한다. Mac 쪽 파일은 바꾸지 않고, 끝나면 머신 안 결과 폴더를 Finder로 연다(`~/OrbStack/codyssey/home/<사용자>/codyssey/codyssey_A5-2`). 이 저장소를 만든 Mac에서 설치를 뺀 시연 시간은 약 4분이었다(대부분 군집 분석 약 2.5분). `--full`은 나머지 실험까지 전체를 다시 만든다. `--serve`를 붙이면 시연 뒤 Streamlit 대시보드를 띄우고 Mac 브라우저로 `http://localhost:8501`을 연다(끝내려면 Ctrl+C).
+
+```bash
+bash scripts/orbstack_demo.sh
+```
+
+시연 단계 ([scripts/orbstack_demo.sh](scripts/orbstack_demo.sh)):
+
+1. 명세 코드로 데이터 만들기
+2. 군집 분석 (K-Means, PCA, 페르소나)
+3. Random Forest와 SHAP 설명
+4. 대시보드를 브라우저 없이 3가지 입력으로 점검
+
 | 라이브러리 | 버전 (Python 3.12) | 용도 |
 |---|---|---|
 | scikit-learn | 1.9.1 | StandardScaler, KMeans, PCA, RandomForest, GridSearchCV, Agglomerative, DBSCAN |
