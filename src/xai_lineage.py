@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 from common import save_fig, setup_korean_font
@@ -74,7 +75,9 @@ W, H = 1.24, 0.82  # 상자 크기
 
 def main() -> None:
     setup_korean_font()
-    plt.rcParams["font.family"] = "Apple SD Gothic Neo"  # 굵은 글씨가 있는 글꼴 (AppleGothic은 굵게가 없다)
+    # 굵은 글씨가 있는 글꼴 (AppleGothic은 굵게가 없다). Ubuntu에서는 NanumGothic(fonts-nanum)
+    installed = {f.name for f in font_manager.fontManager.ttflist}
+    plt.rcParams["font.family"] = [n for n in ("Apple SD Gothic Neo", "NanumGothic") if n in installed] + ["DejaVu Sans"]
     fig, ax = plt.subplots(figsize=(19, 9.5))
     n = len(LANES)
     ys = {i: (n - 1 - i) * 1.25 for i in range(n)}

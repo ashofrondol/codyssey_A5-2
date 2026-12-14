@@ -100,6 +100,16 @@ pip install -r requirements.txt
 uv sync
 ```
 
+**Ubuntu 24.04 LTS (OrbStack 등 리눅스)**: 시스템 패키지와 uv를 먼저 설치하고 `uv sync --locked`를 쓴다. `fonts-nanum`은 그림의 한글(NanumGothic), `libgl1`·`libglib2.0-0t64`는 OpenCV, `libgomp1`은 병렬 계산용이다. 대시보드는 `uv run streamlit run src/app.py` 후 Mac 브라우저에서 `http://localhost:8501`을 연다.
+
+```bash
+sudo apt-get update && sudo apt-get install -y git curl ca-certificates fontconfig fonts-nanum libgl1 libglib2.0-0t64 libgomp1
+```
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env && uv sync --locked
+```
+
 | 라이브러리 | 버전 (Python 3.12) | 용도 |
 |---|---|---|
 | scikit-learn | 1.9.1 | StandardScaler, KMeans, PCA, RandomForest, GridSearchCV, Agglomerative, DBSCAN |
