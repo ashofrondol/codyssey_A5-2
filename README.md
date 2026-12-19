@@ -2,7 +2,7 @@
 
 > 분야: 머신러닝 · 학습시간: 80시간 · 필수
 >
-> 공부 순서와 개념 정리: [STUDY.md](STUDY.md)
+> 공부 순서와 개념 정리: [STUDY.md](STUDY.md) · 발표 슬라이드: [docs/presentation.html](docs/presentation.html) (브라우저로 열기, ← → 이동, N 발표자 노트)
 
 ## 목차
 
@@ -181,6 +181,7 @@ codyssey_A5-2/
 ├── finance_data.csv                  # (git 제외) src/data_gen.py가 만든 데이터
 ├── figures/                      # 그림 PNG + Force Plot HTML
 ├── logs/                         # 실행 로그 (문서의 모든 숫자의 출처)
+├── docs/presentation.html        # 발표 슬라이드 (브라우저로 열기, ← → 이동, N 발표자 노트)
 ├── artifacts/                    # (git 제외) clustering.joblib, model.joblib
 ├── pyproject.toml, uv.lock, .python-version, requirements.txt
 ├── README.md                     # 인사이트 리포트 (이 문서)
@@ -441,7 +442,7 @@ LIME은 "근처"의 가중치를 경험으로 정했고, 그래서 덧셈 검산
 | MDI가 노이즈 3변수에 5.0%, Permutation은 0.2% | Breiman 2001 §10, Strobl 2007 | 학습 기록을 더하는 방법(MDI)에서 다시 재 보는 방법(Permutation)으로 넘어간 이유가 이 과제에서도 그대로 나왔다 |
 | Kernel SHAP 고객 1명 0.129초, Tree SHAP(path) 0.006초 | Lundberg & Lee 2017 → Lundberg 외 2020 | 모델을 가리지 않는 근사(Kernel)에서 나무 전용 정확 계산(Tree)으로 오며 약 20배 빨라졌다. 변수가 6개뿐이라 Kernel도 거의 정확했다 |
 | path와 interventional에서 연소득 SHAP −0.085 vs +0.047 | Chen 2020, Janzing 2019 | SHAP 다음 세대의 핵심 논쟁("빈칸을 무엇으로 채우나")이 이 과제에서도 부호를 바꿀 만큼 컸다 |
-| Dependence Plot의 연체 0 → 1회 계단 (부분 의존 +21.4%p, SHAP 평균 +25.0%p) | Friedman 2001의 부분 의존 → SHAP Dependence | 평균 곡선 대신 고객마다 점을 찍어 같은 값에서의 흩어짐(상호작용)까지 보였다 |
+| Dependence Plot의 연체 0 → 1회 계단 (부분 의존 +21.4%p, SHAP 평균 +24.9%p) | Friedman 2001의 부분 의존 → SHAP Dependence | 평균 곡선 대신 고객마다 점을 찍어 같은 값에서의 흩어짐(상호작용)까지 보였다 |
 | 대시보드에서 연체 0 → 2회로 바꾸면 1.5% → 63.1% | Wachter 2017, Ustun 2019 | "왜?"(SHAP) 다음 질문인 "무엇을 바꾸면?"을 손으로 확인한 셈이다. 자동으로 최소 변화를 찾지는 않는다 |
 
 ### DBSCAN과 Hierarchical: 다른 방식으로 묶는다
@@ -834,7 +835,7 @@ Force Plot: [HTML](figures/force_approve.html), [PNG](figures/force_approve.png)
 | 연체 횟수 (실제 값) | 0회 | 1회 | 2회 | 3회 이상 |
 |---|---|---|---|---|
 | 평균 SHAP (위 표) | −0.184 | +0.066 | +0.252 | +0.303 |
-| 한 칸 올라갈 때 변화 | | +25.0%p | +18.6%p | +5.1%p |
+| 한 칸 올라갈 때 변화 | | +24.9%p | +18.6%p | +5.1%p |
 
 두 숫자는 출발점이 다르다. 부분 의존은 확률 자체(14.8%, 36.2%, …)이고, SHAP은 기준값 0.500에서 얼마나 밀었나다. 그래서 **한 칸 올릴 때의 변화**끼리 비교한다. 둘 다 0 → 1회, 1 → 2회에서 크게(약 20%p) 오르고 2 → 3회에서 작게(5\~8%p) 오른다. 같은 모양이다.
 
@@ -860,7 +861,7 @@ for v in [0, 1, 2, 3]:
 | 전체: **연체 1회 고객** | "첫 연체 직후 안내" | 연체 1회 발생 즉시 알림·상담 (2회가 되기 전에) | 0회 → 1회에서 SHAP이 25%p 뜀 |
 | 전체: **거절 고객** | 거절 사유 상위 3개를 숫자로 안내 | [`src/app.py`](src/app.py)의 문장 생성(Waterfall 상위 3개)을 심사 화면에 붙임 | 규제 대응: 개별 거절 사유 설명 |
 
-**리스크 관리 원칙**: 나이·소비 점수·카드 수는 모델이 쓰지 않았으므로 심사 사유로 말하지 않는다. 거절 사유는 행동으로 바꿀 수 있는 세 변수(소득 증빙, 연체 기록, 부채 비율)로만 안내한다.
+**리스크 관리 원칙**: 나이·소비 점수·카드 수는 판정에서 몫이 합쳐 3.2%뿐이고(SHAP 비중) 생성 규칙에도 없어서 심사 사유로 말하지 않는다. 거절 사유는 행동으로 바꿀 수 있는 세 변수(소득 증빙, 연체 기록, 부채 비율)로만 안내한다.
 
 #### 원 논문에서: Wachter 외 (2017), Ustun 외 (2019)
 
