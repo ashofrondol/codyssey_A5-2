@@ -2,7 +2,7 @@
 
 > 분야: 머신러닝 · 학습시간: 80시간 · 필수
 >
-> 과제 명세 원문: [docs/A5-2.pdf](docs/A5-2.pdf) · 공부 순서와 개념 정리: [STUDY.md](STUDY.md)
+> 공부 순서와 개념 정리: [STUDY.md](STUDY.md)
 
 ## 목차
 
@@ -182,7 +182,6 @@ codyssey_A5-2/
 ├── figures/                      # 그림 PNG + Force Plot HTML
 ├── logs/                         # 실행 로그 (문서의 모든 숫자의 출처)
 ├── artifacts/                    # (git 제외) clustering.joblib, model.joblib
-├── docs/A5-2.pdf                 # 과제 명세
 ├── pyproject.toml, uv.lock, .python-version, requirements.txt
 ├── README.md                     # 인사이트 리포트 (이 문서)
 └── STUDY.md                      # 공부 가이드
@@ -1207,7 +1206,7 @@ XGBoost, LightGBM은 명세가 쓰지 말라고 한 외부 라이브러리라 �
 
 ## 참고 자료
 
-- 과제 명세: [docs/A5-2.pdf](docs/A5-2.pdf)
+- 과제 명세: Codyssey 과제 원문 (저장소에 올리지 않음)
 - S. P. Lloyd, [Least squares quantization in PCM](https://doi.org/10.1109/TIT.1982.1056489), IEEE Trans. Information Theory 28(2), 129–137, 1982 — K-Means (Lloyd 알고리즘)
 - J. MacQueen, [Some methods for classification and analysis of multivariate observations](https://projecteuclid.org/euclid.bsmsp/1200512992), 5th Berkeley Symposium, 281–297, 1967 — "k-means"라는 이름
 - K. Pearson, [On lines and planes of closest fit to systems of points in space](https://doi.org/10.1080/14786440109462720), Philosophical Magazine 2(11), 559–572, 1901 — PCA
