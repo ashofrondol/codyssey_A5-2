@@ -180,7 +180,8 @@ def forest_demo(df, rf, test):
     roots = [FEATURES[t.tree_.feature[0]] for t in rf.estimators_]
     counts = {KOR[f]: roots.count(f) for f in FEATURES if roots.count(f)}
     print(f"  200그루의 맨 위 질문 변수: {counts}")
-    print("  나무마다 다른 점: 학습 고객을 복원 추출(약 63%만 서로 다르게 뽑힘), 질문마다 변수를 √6 ≈ 2개만 후보로 봄")
+    uniq = np.mean([t.tree_.n_node_samples[0] for t in rf.estimators_])  # 뿌리에 온 서로 다른 고객 수
+    print(f"  나무마다 다른 점: 학습 고객을 복원 추출(class_weight로 연체 고객이 더 잘 뽑혀, 서로 다른 고객은 평균 {uniq:,.0f}명 = 약 {uniq / 8000:.0%}), 질문마다 변수를 √6 ≈ 2개만 후보로 봄")
     x = df.loc[[REJECT_ID], FEATURES]
     per_tree = np.array([t.predict_proba(x.values)[0, 1] for t in rf.estimators_])
     p = rf.predict_proba(x)[0, 1]
