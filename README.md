@@ -8,18 +8,19 @@
 
 - [프로젝트 개요](#프로젝트-개요)
 - [결과 요약](#결과-요약)
-- [설치 방법](#설치-방법)
-- [실행 방법](#실행-방법)
-- [파일 구조](#파일-구조)
 - [모델 구조와 동작 원리](#모델-구조와-동작-원리)
   - [전체 구조](#전체-구조)
+  - [한눈에 보기: 모델마다 무엇을 배우고 어떻게 답하나](#한눈에-보기-모델마다-무엇을-배우고-어떻게-답하나)
+  - [학습은 어떻게 동작하나: 재고, 고치고, 되풀이한다](#학습은-어떻게-동작하나-재고-고치고-되풀이한다)
+  - [StandardScaler: 변수의 눈금을 맞춘다](#standardscaler-변수의-눈금을-맞춘다)
   - [K-Means: 배정과 이동을 반복한다](#k-means-배정과-이동을-반복한다)
   - [PCA: 축을 돌려 퍼짐이 큰 방향을 먼저 세운다](#pca-축을-돌려-퍼짐이-큰-방향을-먼저-세운다)
-  - [Random Forest: 나무 200그루의 확률을 평균한다](#random-forest-나무-200그루의-확률을-평균한다)
-  - [SHAP: 기준값에서 출발해 변수 하나씩 기여를 더한다](#shap-기준값에서-출발해-변수-하나씩-기여를-더한다)
-  - [모델 설명(XAI) 계보: 이 과제의 방법은 어디쯤인가](#모델-설명xai-계보-이-과제의-방법은-어디쯤인가)
   - [DBSCAN과 Hierarchical: 다른 방식으로 묶는다](#dbscan과-hierarchical-다른-방식으로-묶는다)
   - [군집의 계보 (짧게)](#군집의-계보-짧게)
+  - [Random Forest: 나무 200그루의 확률을 평균한다](#random-forest-나무-200그루의-확률을-평균한다)
+  - [Gradient Boosting: 앞 나무가 틀린 만큼을 다음 나무가 고친다](#gradient-boosting-앞-나무가-틀린-만큼을-다음-나무가-고친다)
+  - [SHAP: 기준값에서 출발해 변수 하나씩 기여를 더한다](#shap-기준값에서-출발해-변수-하나씩-기여를-더한다)
+  - [모델 설명(XAI) 계보: 이 과제의 방법은 어디쯤인가](#모델-설명xai-계보-이-과제의-방법은-어디쯤인가)
 - [인사이트 리포트](#인사이트-리포트)
   - [문제와 목표](#문제와-목표)
   - [데이터 준비](#데이터-준비)
@@ -41,6 +42,9 @@
   - [K-Means: 직접 구현 vs scikit-learn](#k-means-직접-구현-vs-scikit-learn)
   - [SHAP 계산 방법과 중요도 방법](#shap-계산-방법과-중요도-방법)
   - [Random Forest vs Gradient Boosting](#random-forest-vs-gradient-boosting)
+- [설치 방법](#설치-방법)
+- [실행 방법](#실행-방법)
+- [파일 구조](#파일-구조)
 - [요구 사항별 위치](#요구-사항별-위치)
 - [할 일](#할-일)
 - [데이터셋](#데이터셋)
@@ -85,118 +89,13 @@
 
 **결과가 명세 예시와 다른 점**: 명세 예시는 Silhouette 0.42, PCA 두 축 73%다. 이 데이터에서는 Silhouette 0.13, PCA 두 축 34.6%가 나왔다. 계산이 틀린 것이 아니라, 데이터 생성 코드가 6개 변수를 **서로 독립적으로** 무작위 생성했기 때문이다(변수끼리 상관 최대 0.031). 원래 뭉쳐 있는 고객 무리가 없고, 정보가 6개 방향에 고르게 퍼져 있다. 자세한 분석은 [한계와 추가 실험](#한계와-추가-실험)에 있다.
 
-## 설치 방법
-
-Python 3.10 이상이 필요하다. 실행 확인은 Python 3.12에서 했다.
-
-```bash
-pip install -r requirements.txt
-```
-
-[uv](https://docs.astral.sh/uv/)를 쓰면 가상 환경 생성과 설치를 한 번에 한다(`pyproject.toml`, `uv.lock`, `.python-version` 사용).
-
-```bash
-uv sync
-```
-
-**Ubuntu 24.04 LTS (OrbStack 등 리눅스)**: 시스템 패키지와 uv를 먼저 설치하고 `uv sync --locked`를 쓴다. `fonts-nanum`은 그림의 한글(NanumGothic), `libgl1`·`libglib2.0-0t64`는 OpenCV, `libgomp1`은 병렬 계산용이다. 대시보드는 `uv run streamlit run src/app.py` 후 Mac 브라우저에서 `http://localhost:8501`을 연다.
-
-```bash
-sudo apt-get update && sudo apt-get install -y git curl ca-certificates fontconfig fonts-nanum libgl1 libglib2.0-0t64 libgomp1
-```
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env && uv sync --locked
-```
-
-**OrbStack으로 자동 시연 (Mac)**: [OrbStack](https://orbstack.dev/download)을 설치하고 앱을 한 번 실행해 두면, 이 폴더에서 아래 한 줄로 Ubuntu 24.04 LTS 머신 `codyssey`를 만들고(처음 한 번), 이 저장소를 머신 안 `~/codyssey/` 아래로 복사해 위의 설치와 시연을 차례로 한다. Mac 쪽 파일은 바꾸지 않고, 끝나면 머신 안 결과 폴더를 Finder로 연다(`~/OrbStack/codyssey/home/<사용자>/codyssey/codyssey_A5-2`). 이 저장소를 만든 Mac에서 설치를 뺀 시연 시간은 약 4분이었다(대부분 군집 분석 약 2.5분). `--full`은 나머지 실험까지 전체를 다시 만든다. `--serve`를 붙이면 시연 뒤 Streamlit 대시보드를 띄우고 Mac 브라우저로 `http://localhost:8501`을 연다(끝내려면 Ctrl+C).
-
-```bash
-bash scripts/orbstack_demo.sh
-```
-
-시연 단계 ([scripts/orbstack_demo.sh](scripts/orbstack_demo.sh)):
-
-1. 명세 코드로 데이터 만들기
-2. 군집 분석 (K-Means, PCA, 페르소나)
-3. Random Forest와 SHAP 설명
-4. 대시보드를 브라우저 없이 3가지 입력으로 점검
-
-| 라이브러리 | 버전 (Python 3.12) | 용도 |
-|---|---|---|
-| scikit-learn | 1.9.1 | StandardScaler, KMeans, PCA, RandomForest, GridSearchCV, Agglomerative, DBSCAN |
-| shap | 0.54.1 | TreeExplainer, Summary/Waterfall/Force/Dependence Plot |
-| numpy, pandas | 2.5.5, 3.1.2 | 데이터 처리 |
-| matplotlib | 3.11.2 | 그림 (한글 글꼴 AppleGothic) |
-| streamlit | 1.68.0 | 보너스 1 대시보드 |
-
-XGBoost, LightGBM 같은 외부 모델링 라이브러리는 설치하지도 실행하지도 않았다. 보너스 2의 덴드로그램 그림에만 scipy(scikit-learn을 설치할 때 함께 들어옴)를 썼다.
-
-## 실행 방법
-
-명세의 실행 순서(`analysis_clustering` → `analysis_shap` → README 정리)를 따른다. 코드는 모두 `src/`에 있고, 모든 명령은 **저장소 맨 위 폴더**에서 실행한다(명세 원본 그대로인 `src/data_gen.py`는 실행한 폴더에 `finance_data.csv`를 만들기 때문이다. 나머지 스크립트는 `src/common.py`의 `ROOT`로 맨 위의 `finance_data.csv`, `artifacts/`, `figures/`, `logs/`를 찾는다). pip으로 설치했다면 가상 환경을 켠 뒤 `uv run`을 빼고 실행한다.
-
-| 순서 | 명령 | 하는 일 | 결과 |
-|---|---|---|---|
-| 1 | `uv run python src/data_gen.py` | 명세 코드로 `finance_data.csv` 생성 (10,000행) | `finance_data.csv` |
-| 2 | `uv run python src/analysis_clustering.py` | 스케일링, K 탐색(2\~10), K-Means, PCA, 페르소나 | `logs/analysis_clustering.log`, `figures/cluster_*.png`, `figures/pca_*.png`, `artifacts/clustering.joblib` |
-| 3 | `uv run python src/analysis_shap.py` | Random Forest 학습, SHAP Global·Local·Dependence, 중요도 3종 비교 | `logs/analysis_shap.log`, `figures/shap_*.png`, `figures/force_*`, `figures/importance_compare.png`, `artifacts/model.joblib` |
-| 4 | `uv run python src/monitoring.py` | 드리프트 시나리오 4개로 운영 경보와 재학습 효과 시험 (약 1분) | `logs/monitoring.log`, `figures/monitoring_*.png` |
-| 5 | `uv run python src/architecture.py` | 모델 구조·동작 원리 그림 6장 (약 20초) | `logs/architecture.log`, `figures/arch_*.png` |
-| 6 | `uv run python src/shap_bruteforce.py` | SHAP 값을 정의대로 직접 계산(64개 묶음 × 나무 200그루)해 TreeExplainer와 비교 (약 10초) | `logs/shap_bruteforce.log` |
-| 7 | `uv run python src/framework_compare.py` | 직접 구현·다른 계산 방법·Boosting과 비교 (약 30초) | `logs/framework_compare.log`, `figures/framework_compare.png` |
-| 8 | `uv run python src/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
-| 9 | `uv run streamlit run src/app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
-| 10 | `uv run python src/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
-| 11 | `uv run python src/xai_lineage.py` | 모델 설명(XAI) 계보 그림 (데이터·모델 없이 바로 실행) | `figures/xai_lineage.png` |
-
-1단계의 출력은 `logs/data_gen.log`로 저장하려면 `uv run python src/data_gen.py | tee logs/data_gen.log`로 실행한다. 2단계는 K마다 시작점(seed)을 5번 바꿔 Silhouette을 다시 재는 안정성 확인 때문에 가장 오래 걸린다(CPU가 한가하면 1\~2분, 바쁘면 10분 이상). 3단계는 GridSearchCV(12조합 × 5겹) 때문에 1\~2분 걸린다.
-
-**재현 방법 (Seed)**
-- 데이터: 명세 코드의 `np.random.seed(42)`.
-- 그 밖의 모든 난수는 `src/common.py`의 `RANDOM_STATE = 42` 하나로 고정했다: K-Means 시작점, PCA, 학습/테스트 분할, 교차 검증 분할, Random Forest, 보너스 2의 표본 추출.
-- K 안정성 확인만 일부러 seed 0\~4를 쓴다.
-- 같은 명령을 다시 실행하면 로그의 숫자가 그대로 나온다. "완료 (N초)"와 SHAP 계산 시간만 컴퓨터에 따라 다르다.
-
-`artifacts/`(학습한 모델)와 `finance_data.csv`는 다시 만들 수 있으므로 git에 올리지 않는다(`.gitignore`).
-
-## 파일 구조
-
-```
-codyssey_A5-2/
-├── src/                              # 코드 (모든 명령은 저장소 맨 위에서 `uv run python src/...`)
-│   ├── data_gen.py                   # 명세 코드 그대로: 실행한 폴더(맨 위)에 finance_data.csv 생성
-│   ├── common.py                     # 공통 설정: 경로(ROOT = 저장소 맨 위), 변수 목록, 한글 이름, 글꼴, 로그, 그림 저장
-│   ├── analysis_clustering.py        # 1단계: 스케일링 → K 선정 → K-Means → PCA → 페르소나
-│   ├── analysis_shap.py              # 2·3단계: Random Forest → SHAP Global/Local/Dependence → 군집 연결
-│   ├── monitoring.py                 # 운영: 드리프트 시나리오, PSI 경보, 재학습 효과
-│   ├── architecture.py               # 모델 구조와 동작 원리 그림 (실제 데이터·모델)
-│   ├── shap_bruteforce.py            # SHAP을 정의대로 직접 계산해 TreeExplainer와 비교
-│   ├── framework_compare.py          # 직접 구현 K-Means, SHAP 계산 방법, 다른 나무 모델과 비교
-│   ├── simple_kmeans.py              # NumPy로 직접 만든 K-Means (비교·그림용)
-│   ├── analysis_cluster_compare.py   # 보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
-│   ├── app.py                        # 보너스 1: Streamlit 대시보드
-│   ├── check_app.py                  # app.py 자동 점검 (Streamlit AppTest)
-│   └── xai_lineage.py                # 모델 설명(XAI) 계보 그림
-├── finance_data.csv                  # (git 제외) src/data_gen.py가 만든 데이터
-├── figures/                      # 그림 PNG + Force Plot HTML
-├── logs/                         # 실행 로그 (문서의 모든 숫자의 출처)
-├── docs/presentation.html        # 발표 슬라이드 (브라우저로 열기, ← → 이동, N 발표자 노트)
-├── artifacts/                    # (git 제외) clustering.joblib, model.joblib
-├── pyproject.toml, uv.lock, .python-version, requirements.txt
-├── README.md                     # 인사이트 리포트 (이 문서)
-└── STUDY.md                      # 공부 가이드
-```
-
-명세는 노트북 또는 스크립트를 허용한다. 이전 과제들과 같이 스크립트로 만들어 `uv run` 한 줄로 처음부터 재현되게 했다. 맨 위 폴더에는 코드 없이 문서·결과·설정만 두고, 코드는 `src/`에 모았다.
-
 ## 모델 구조와 동작 원리
 
-라이브러리 한 줄(`KMeans().fit()`, `RandomForestClassifier().fit()`, `shap.TreeExplainer()`) 안에서 실제로 무슨 계산이 일어나는지, **이 과제의 데이터와 학습한 모델로** 그렸다. 그림은 [`src/architecture.py`](src/architecture.py)가 만들고 숫자는 [`logs/architecture.log`](logs/architecture.log)에 있다.
+뒤의 [인사이트 리포트](#인사이트-리포트)를 읽기 전에, 거기에 쓰인 방법이 각각 어떻게 동작하는지 분석 순서(군집화 → 분류 → 설명)대로 정리했다. 라이브러리 한 줄(`KMeans().fit()`, `RandomForestClassifier().fit()`, `shap.TreeExplainer()`) 안에서 실제로 무슨 계산이 일어나는지, **이 과제의 데이터와 학습한 모델로** 그렸다. 그림은 [`src/architecture.py`](src/architecture.py)가 만들고 숫자는 [`logs/architecture.log`](logs/architecture.log)에 있다.
 
-모델마다 끝에 **원 논문에서** 칸을 두었다. 원 논문의 문장을 영어 그대로 옮기고(따옴표 안은 원문, 괄호 안은 위치), 아래에 우리말 뜻과 이 과제에서 어떻게 나타나는지를 적었다. 오래된 논문은 스캔본이라 수식 기호가 깨진 곳이 있어, 정의를 옮길 때는 기호만 표준 표기로 바꿨다.
+분석에 쓴 모델과 보너스 2의 군집 방법에는 끝에 **원 논문에서** 칸을 두었다(비교에만 쓴 Gradient Boosting은 서지만 적었다). 원 논문의 문장을 영어 그대로 옮기고(따옴표 안은 원문, 괄호 안은 위치), 아래에 우리말 뜻과 이 과제에서 어떻게 나타나는지를 적었다. 오래된 논문은 스캔본이라 수식 기호가 깨진 곳이 있어, 정의를 옮길 때는 기호만 표준 표기로 바꿨다.
 
-이 과제가 **비교하거나 설명하려고** 쓴 다른 방법(k-means++, Elkan 가속, Permutation Importance, 부분 의존 그림, LIME, path·interventional, 반사실 설명)도 원 논문을 같은 형식으로 붙였다. 위치는 그 방법을 **처음 계산하거나 해석하는 절**이다. SHAP 뒤에는 [모델 설명(XAI) 계보](#모델-설명xai-계보-이-과제의-방법은-어디쯤인가), DBSCAN·Ward 뒤에는 [군집의 계보](#군집의-계보-짧게)를 두어, 각 방법이 이전 방법들 사이에서 어디쯤인지 읽으면서 바로 보게 했다. 논문마다 원문을 직접 확인했는지는 [원문 확인 표](#원문-확인-표)에, 서지는 [참고 자료](#참고-자료)에 있다.
+이 과제가 **분석 안에서 함께 쓰거나 비교·설명하려고** 쓴 다른 방법(k-means++, Elkan 가속, Permutation Importance, 부분 의존 그림, LIME, path·interventional, 반사실 설명)도 원 논문을 같은 형식으로 붙였다. 위치는 그 방법을 **처음 계산하거나 해석하는 절**이다. DBSCAN·Ward 뒤에는 [군집의 계보](#군집의-계보-짧게), SHAP 뒤에는 [모델 설명(XAI) 계보](#모델-설명xai-계보-이-과제의-방법은-어디쯤인가)를 두어, 각 방법이 이전 방법들 사이에서 어디쯤인지 읽으면서 바로 보게 했다. 논문마다 원문을 직접 확인했는지는 [원문 확인 표](#원문-확인-표)에, 서지는 [참고 자료](#참고-자료)에 있다.
 
 ### 전체 구조
 
@@ -206,12 +105,82 @@ codyssey_A5-2/
 
 | 단계 | 들어가는 것 | 나오는 것 | 이 과제의 실제 값 |
 |---|---|---|---|
-| StandardScaler | 고객 10,000명 × 6개 | 같은 모양, 변수마다 평균 0·표준편차 1 | 연소득 5,000 ± 1,934 → 0 ± 1 |
+| StandardScaler | 고객 10,000명 × 6개 | 같은 모양, 변수마다 평균 0·표준편차 1 | 연소득 5,034 ± 1,934 → 0 ± 1 |
 | K-Means | 표준화된 6차원 점 10,000개 | 고객마다 군집 번호(0\~3), 중심 4개 | 40번 반복 후 멈춤, inertia 43,140 |
 | PCA | 표준화된 6차원 점 | 2차원 좌표 (그림용) | 두 축 34.6% |
 | Random Forest | 학습 8,000명의 6개 값 + 정답 | 나무 200그루 | 나무마다 깊이 8, 잎 평균 102개 |
 | predict_proba | 고객 1명의 6개 값 | 연체 확률 | 고객 #861: 0.649 |
 | TreeExplainer | 모델 + 고객 1명 | 기준값 + 변수별 기여 6개 | 0.500 + 0.149 = 0.649 |
+
+### 한눈에 보기: 모델마다 무엇을 배우고 어떻게 답하나
+
+| 방법 | 정답을 쓰나 | 학습 때 배우는 것 | 새 고객에게 답하는 방법 | 쓰임 |
+|---|---|---|---|---|
+| [K-Means](#k-means-배정과-이동을-반복한다) | 아니요 | 중심 4개의 위치 | 가장 가까운 중심의 번호 | **분석** (페르소나) |
+| [PCA](#pca-축을-돌려-퍼짐이-큰-방향을-먼저-세운다) | 아니요 | 새 축의 방향 (변수 6개를 섞는 비율) | 값에 비율을 곱해 더한 좌표 | **분석** (그림) |
+| [DBSCAN](#dbscan과-hierarchical-다른-방식으로-묶는다) | 아니요 | 빽빽한 곳의 핵심 점들 | 새 고객용 `predict`가 없다 | 비교 (보너스 2) |
+| [Hierarchical (Ward)](#dbscan과-hierarchical-다른-방식으로-묶는다) | 아니요 | 무리를 합친 순서 (나무 그림) | 새 고객용 `predict`가 없다 | 비교 (보너스 2) |
+| [Random Forest](#random-forest-나무-200그루의-확률을-평균한다) | 예 | 서로 다르게 키운 나무 200그루 | 200그루의 확률 평균 | **분석** (승인·거절) |
+| [Gradient Boosting](#gradient-boosting-앞-나무가-틀린-만큼을-다음-나무가-고친다) | 예 | 앞 나무의 오차를 고치는 나무 300그루 | 점수를 모두 더해 확률로 바꿈 | 비교 |
+| [SHAP (TreeExplainer)](#shap-기준값에서-출발해-변수-하나씩-기여를-더한다) | 아니요 (학습한 모델만 읽음) | 새로 배우는 것 없음 | 예측 = 기준값 + 변수별 기여 6개 | **분석** (이유 설명) |
+
+아래에서는 거절 사례로 쓴 **고객 #861**(46세, 연소득 4,632만원, 소비 점수 36, 부채 비율 0.49, 카드 4장, 연체 2회)이 단계마다 어떤 숫자로 바뀌는지 함께 적었다. 괄호로 "(직접 계산)"이라고 표시한 숫자는 로그에 없고, 저장한 모델에서 따로 꺼내 계산한 값이다. 뒤의 [직접 계산해 보기](#직접-계산해-보기-shap-값-하나는-어떻게-나오나) 절은 이와 달리 로그가 있다.
+
+### 학습은 어떻게 동작하나: 재고, 고치고, 되풀이한다
+
+머신러닝에서 **학습**은 "목표로 삼은 숫자가 가장 좋아지도록, 모델 안의 숫자(**파라미터**)를 데이터에서 찾는 일"이다. 사람은 모델의 모양과 목표만 정하고, 중심의 위치나 질문의 기준값은 데이터가 정한다.
+
+```
+데이터 ──▶ 모델(지금의 파라미터) ──▶ 목표 숫자를 잰다
+                  ▲                      │  (얼마나 틀렸나, 얼마나 퍼졌나)
+                  └── 파라미터를 고친다 ◀──┘
+          더 좋아지지 않으면 멈춘다 = 학습 끝
+```
+
+`fit()`이 이 과정이고, `predict()`는 찾아 둔 파라미터를 바꾸지 않고 답만 낸다. 이 과제에는 두 종류의 학습이 나온다.
+
+| | 비지도 학습 (정답 없음) | 지도 학습 (정답 있음) |
+|---|---|---|
+| 이 과제에서 | K-Means, PCA | Random Forest (비교용 Gradient Boosting) |
+| 주는 것 | 고객 정보 6개 | 고객 정보 6개 + 연체 여부 |
+| 목표 숫자 | K-Means: inertia(중심까지 거리 제곱의 합)를 작게. PCA: 축 방향의 퍼짐을 크게 | 정답과 어긋난 정도를 작게 (나무는 불순도, 부스팅은 log loss(정답에 준 확률이 낮을수록 커지는 벌점)) |
+| 배운 결과 | 비슷한 고객의 무리, 새 축 | 고객 정보 → 연체 확률 |
+| 맞았는지 확인 | 정답이 없어 Silhouette과 해석 가능성으로 판단 | 학습에 안 쓴 고객의 정답과 비교 (AUC, F1) |
+
+**파라미터를 찾는 방법은 네 가지가 나온다**
+
+1. **번갈아 고치기 (K-Means)**: 배정과 이동을 되풀이할 때마다 inertia가 65,479 → 45,480 → 45,214 → … → 44,127로 줄고, 더 바뀌지 않으면 멈춘다(직접 구현한 시연의 숫자다. 분석에 쓴 결과는 시작점이 달라 43,140이다).
+2. **한 번에 풀기 (PCA)**: 되풀이해서 고치지 않고, 가장 길게 퍼진 방향을 행렬 분해로 바로 구한다.
+3. **가장 좋은 질문을 하나씩 정하기 (Random Forest의 나무)**: 가능한 질문 가운데 연체와 정상을 가장 잘 가르는 것을 고르고, 나뉜 칸에서 되풀이한다. 첫 번째 나무는 첫 질문 "연소득 ≤ 4,442.5?"로 지니 불순도(섞인 정도)를 0.500에서 평균 0.367로 줄였다(직접 계산). 한 번 정한 질문은 다시 고치지 않는다.
+4. **틀린 만큼을 다음에 고치기 (Gradient Boosting)**: 나무를 하나 더할 때마다 남은 오차가 조금씩 줄어든다.
+
+SHAP은 여기에 없다. 이미 학습이 끝난 모델을 읽어 이유를 계산할 뿐, 배우는 것이 없다.
+
+**외우기와 배우기: 왜 데이터를 나누나**
+
+지도 학습은 학습 데이터의 정답만 보고 맞춘다. 나무를 끝없이 키우면 규칙 대신 고객 한 명 한 명을 외워, 처음 보는 고객에게는 틀린다(**과적합**). 그래서 역할을 나눴다.
+
+- **교차 검증(CV)**: 학습 8,000명을 5조각으로 나눠, 4조각(6,400명)으로 배우고 남은 1조각(1,600명)으로 점수를 재는 일을 조각을 바꿔 가며 5번 한다.
+- **AUC**: 연체자와 정상 고객을 한 명씩 뽑았을 때 연체자에게 더 높은 위험을 줄 확률이다. 0.5면 찍기, 1이면 완벽이다.
+
+| 무엇을 | 누가 정하나 | 어떤 데이터로 |
+|---|---|---|
+| 파라미터 (질문, 기준값, 잎의 비율) | `fit()`이 자동으로 | 학습 8,000명 (교차 검증 중에는 학습 조각 6,400명) |
+| 하이퍼파라미터 (나무 깊이, 잎의 최소 인원) | 사람이 후보 12조합을 주고 GridSearchCV가 고름 | 교차 검증의 검증 조각 1,600명 × 5번 (깊이 8, 잎 10명, CV AUC 0.9478) |
+| 마지막 성적 | 아무것도 고치지 않음 | 테스트 2,000명 (AUC 0.9422) |
+
+CV AUC와 테스트 AUC는 둘 다 학습에 쓰지 않은 고객으로 잰 점수다. 두 값이 0.006 차이로 비슷하고 모두 높으므로, 처음 보는 고객에게도 통하는 규칙을 배웠다고 볼 수 있다. 외운 정도는 학습 고객의 점수와 비교해서 본다. 학습 AUC는 0.971(직접 계산)로 테스트보다 0.029 높아, 조금 외웠지만 크지 않다. K의 값도 하이퍼파라미터지만 정답이 없어 교차 검증 대신 [최적 K 선정](#최적-k-선정)의 기준으로 골랐다.
+
+### StandardScaler: 변수의 눈금을 맞춘다
+
+K-Means와 PCA는 거리와 퍼짐을 재는 방법이라, 숫자가 큰 변수(연소득)가 결과를 혼자 정해 버린다. 그래서 먼저 모든 변수를 같은 눈금으로 바꾼다.
+
+1. **학습**: 변수마다 평균과 표준편차를 구한다. 배우는 것은 이 숫자 12개뿐이다.
+2. **변환**: (값 − 평균) ÷ 표준편차. 결과는 "평균에서 표준편차 몇 개만큼 떨어졌나"다.
+
+고객 #861의 연소득은 (4,632 − 5,034) ÷ 1,934 ≈ **−0.21**, 연체 횟수는 (2 − 0.506) ÷ 0.716 ≈ **+2.09**가 된다(직접 계산). 원래 단위에서는 연소득 차이(402)가 연체 차이(1.5)보다 훨씬 커 보이지만, 눈금을 맞추면 이 고객의 특이한 점은 연체 횟수라는 것이 드러난다.
+
+Random Forest에는 스케일링하지 않은 원래 값을 넣는다. 나무는 "연소득 ≤ 4,442.5?"처럼 크기 순서만 보므로 눈금을 바꿔도 나뉘는 방식이 같다.
 
 ### K-Means: 배정과 이동을 반복한다
 
@@ -223,6 +192,8 @@ codyssey_A5-2/
 2. **이동**: 무리마다 평균 위치로 중심을 옮긴다. 다시 배정하면 858명이 무리를 바꾸고 inertia **45,480** (한 번에 약 31% 감소).
 3. **반복**: 5번째 배정 44,958 → 20번째 44,227 → … 바꾸는 고객이 858 → 484 → 332명 → … → 1명으로 줄어든다.
 4. **멈춤**: 78번째 배정에서 무리를 바꾼 고객이 0명이 되어 끝났다. inertia **44,127**.
+
+**새 고객에게 답하기**: 학습이 끝나면 남는 것은 중심 4개의 위치다. 고객을 표준화한 뒤 가장 가까운 중심의 번호를 답한다. 고객 #861에서 분석에 쓴 중심 0\~3까지의 거리는 2.62, 2.69, 2.69, **0.71**이라 군집 3("연체 반복 고위험군")이 된다(직접 계산).
 
 **숫자로 보는 핵심**: 처음 한 번의 이동에서 inertia가 약 20,000 줄고, 나머지 76번은 다 합쳐 1,353만 줄었다. 경계가 넓은 데이터(Silhouette 0.13)라 경계 고객이 몇 명씩 옆 무리로 옮겨 가며 중심이 천천히 미끄러진다. 또 이 시작점의 최종 44,127은 분석에 쓴 결과(43,140)보다 크다. **K-Means는 시작점에 따라 다른 답(지역 최소)에 멈춘다**. sklearn이 시작점을 10번 바꿔 가장 좋은 것을 고르는 이유다([실제 프레임워크와 비교](#실제-프레임워크와-비교)).
 
@@ -250,6 +221,16 @@ sklearn이 그 "여러 번"의 시작점을 고르는 방법(k-means++)과 반�
 
 ![PCA](figures/arch_pca.png)
 
+**동작 순서**
+1. 표준화한 고객 10,000명을 6차원 공간의 점으로 놓는다.
+2. 점들이 가장 길게 퍼진 방향을 찾아 첫 축(PC1)으로 삼는다. 방향은 "변수 6개를 섞는 비율"로 나타낸다.
+3. PC1과 직각인 방향 가운데 가장 길게 퍼진 쪽을 PC2로 삼는다. 이렇게 축 6개를 모두 세운다. 실제 계산은 행렬 분해로 한 번에 한다.
+4. 앞의 두 축만 남긴다. 고객의 좌표는 표준화 값에 섞는 비율을 곱해 더한 것이다. 고객 #861은 (0.17, −0.38)에 찍힌다(직접 계산).
+
+K-Means는 6차원에서 끝냈고, PCA는 그 결과를 그림으로 보려고만 쓴다. 군집을 나누는 데는 영향을 주지 않는다.
+
+**그림 읽기**
+
 - **①②는 설명용 예시**다. 서로 상관이 0.73인 연소득과 신용 점수(표준화)를 그리면 점이 대각선으로 길게 퍼진다. PCA는 가장 길게 퍼진 대각선 방향(두 변수를 0.707 : 0.707로 섞은 방향)을 PC1로 세운다. 축을 돌리면 PC1 하나가 퍼짐의 **86.4%**를 담는다. 두 숫자를 하나로 줄여도 정보가 거의 안 빠진다.
 - **③은 이 과제의 실제 입력 6개**다. 변수끼리 상관이 거의 0이라 어느 방향으로 돌려도 퍼짐이 고르다: 17.5, 17.1, 16.7, 16.5, 16.2, 16.0%. 모두 1/6 = 16.7% 근처다. 그래서 2차원 그림이 34.6%만 보여 주고, 군집이 겹쳐 보인다([군집 요약](#군집-요약)).
 
@@ -269,9 +250,92 @@ PCA의 출발점이 된 논문이다. 점들에 "가장 잘 맞는" 직선이나
 
 타원의 축들은 서로 **상관없이** 움직이는 방향이다. 그래서 PCA로 돌린 축(PC1, PC2, …)끼리는 상관이 0이다. 거꾸로, ③처럼 원래 입력 6개가 이미 서로 상관이 거의 없으면 돌려도 새로 얻을 것이 없어 퍼짐이 16\~17.5%로 고르게 나뉜다. ("주성분(principal component)"이라는 이름과 분산을 최대로 하는 정식화는 Hotelling(1933)이 붙였다.)
 
+### DBSCAN과 Hierarchical: 다른 방식으로 묶는다
+
+![DBSCAN과 Hierarchical](figures/arch_dbscan_hierarchical.png)
+
+**DBSCAN의 동작 순서**
+1. 고객마다 반지름 `eps` 원 안에 몇 명이 있는지 센다(자기 포함).
+2. `min_samples`명 이상이면 "핵심" 점이다.
+3. 핵심 점에서 시작해, 원 안에 있는 다른 핵심 점으로 계속 이어 가며 한 군집으로 묶는다.
+4. 핵심은 아니지만 핵심의 원 안에 있는 점은 "경계"로 그 군집에 넣고, 나머지는 "노이즈"(−1)로 둔다.
+
+**Hierarchical (Ward)의 동작 순서**
+1. 고객 한 명 한 명을 각각 하나의 무리로 둔다.
+2. 두 무리를 합쳤을 때 무리 안 퍼짐(중심까지 거리 제곱의 합)이 얼마나 늘어나는지 모든 쌍에 대해 본다.
+3. 가장 적게 늘어나는 두 무리를 합친다. 무리가 하나 남을 때까지 되풀이한다.
+4. 합친 순서를 나무 그림(덴드로그램)으로 그리고, 원하는 무리 수가 되는 높이에서 자른다.
+
+**작은 표본으로 본 예**
+
+- **DBSCAN (왼쪽, 고객 120명 × 연소득·부채 비율 2개)**: 반지름 0.35 원 안에 자기 자신을 포함해 4명 이상이 있으면 "핵심"(75명), 핵심의 원 안에는 있지만 스스로는 핵심이 아니면 "경계"(16명), 어디에도 안 들면 "노이즈"(29명)다. 핵심 점이 다른 핵심 점의 원 안에 있으면(거리 0.35 이하) 한 군집으로 이어 붙여 5개 군집이 생겼다. K를 미리 정하지 않는다.
+- **Hierarchical Ward (오른쪽, 고객 12명 × 입력 6개)**: 처음엔 12명이 각자 무리다. 합쳤을 때 무리 안 퍼짐이 가장 적게 늘어나는 두 무리를 하나씩 합친다. 첫 번째 합침의 높이 1.43, 마지막(11번째) 6.17. 빨간 선에서 자르면 4무리가 된다. 전체 데이터 결과는 [보너스 2](#보너스-2-군집화-알고리즘-비교)에 있다.
+
+#### 원 논문에서: Ester 외 (1996), DBSCAN
+
+> "The key idea is that for each point of a cluster the neighborhood of a given radius has to contain at least a minimum number of points, i.e. the density in the neighborhood has to exceed some threshold." (Section 3, p. 227)
+
+군집 안의 점 주변(반지름 Eps)에는 점이 일정 수(MinPts) 이상 있어야 한다. 즉 군집은 **빽빽한 곳**이다. 논문의 정의를 옮기면 다음과 같다(스캔본의 기호가 깨져 표준 표기로 옮겼다).
+
+| 정의 | 내용 | 이 과제 예시 (위 왼쪽 그림) |
+|---|---|---|
+| Definition 1 (Eps-neighborhood, p. 227) | N_Eps(p) = {q ∈ D ∣ dist(p, q) ≤ Eps} | 반지름 0.35 원 |
+| Definition 2 (directly density-reachable, p. 228) | p ∈ N_Eps(q)이고 \|N_Eps(q)\| ≥ MinPts ("core point condition") | `min_samples=4` |
+| Definition 5 (cluster, p. 228) | 밀도로 이어지는 점을 모두 포함하고(Maximality), 안의 점끼리는 모두 밀도로 연결된다(Connectivity) | 군집 5개 |
+| Definition 6 (noise, p. 228) | 어느 군집에도 속하지 않는 점 | 노이즈 29명 |
+
+N_Eps(q)에는 q 자신도 들어간다(자기와의 거리 0 ≤ Eps). sklearn의 `min_samples`도 같아서 문서에 "This includes the point itself"라고 적혀 있다. 그래서 위 그림의 "핵심"은 **자기 자신을 포함해** 원 안에 4명 이상인 고객이다.
+
+> "Therefore, we eliminate the parameter MinPts by setting it to 4 for all databases (for 2-dimensional data)." (Section 4.2, p. 230)
+
+2차원 데이터에는 MinPts = 4로 충분하다고 했다. 위 2차원 예시의 `min_samples=4`가 이 값이다. Eps는 점마다 k번째로 가까운 이웃까지의 거리(k-dist)를 정렬한 그래프(sorted k-dist graph)에서 고르고, 노이즈 비율을 짐작할 수 있으면 그 비율로 경계를 정하자고 제안했다. [보너스 2](#보너스-2-군집화-알고리즘-비교)에서 6차원 데이터에 `min_samples=12`(2 × 변수 6개)를 쓰고 k-거리의 90% 지점을 eps로 고른 것(노이즈를 약 10%로 본 것)이 이 방법을 따른 것이다.
+
+세는 방법은 한 가지 다르다. 논문의 k-dist는 **자기 자신을 빼고** 센 k번째 이웃까지의 거리다(논문도 그 반지름 안에는 "exactly k+1 points"가 있다고 적었다). 이 과제의 k-거리는 sklearn `kneighbors`가 자기 자신을 첫 이웃(거리 0)으로 돌려주므로 **자기 자신을 포함해** 센 12번째 점까지의 거리, 즉 자기 말고 11번째 이웃까지의 거리다. `min_samples`도 자기를 포함해 세므로, 이렇게 세면 "k-거리 ≤ eps"와 "핵심 점"이 정확히 같은 조건이 된다.
+
+#### 원 논문에서: Ward (1963), "Hierarchical Grouping to Optimize an Objective Function"
+
+Ward는 무리를 합칠 때마다 잃는 정보를 목적 함수로 두고, 그 손실이 **가장 작은 두 무리를 합치는** 방법을 제안했다. 목적 함수로 무리 안 오차 제곱합(퍼짐)을 쓴 것이 오늘날 "Ward 연결"(`linkage="ward"`)이다. 이 논문은 공개된 원문을 구하지 못해 문장을 직접 인용하지 않았다.
+
+### 군집의 계보 (짧게)
+
+지금까지 본 군집 방법을 나온 순서로 정리하면, 이 과제의 K-Means가 가장 오래된 갈래에 있다. 보너스 2에서 비교한 Ward와 DBSCAN은 그다음 갈래다.
+
+| 시기 | 방법 | 무엇이 바뀌었나 | 이 과제 | 원문 확인 |
+|---|---|---|---|---|
+| 1957 (출판 1982) | Lloyd 알고리즘 (k-means) | 중심과 배정을 번갈아 맞춘다 | **분석에 씀** (K=4) | 확인 |
+| 1963 | Ward 계층 군집 | 합칠 때 늘어나는 퍼짐이 가장 작은 둘을 합친다. K를 나중에 정한다 | 보너스 2 (ARI 0.38) | 못 함 |
+| 1996 | DBSCAN (밀도 기반) | 빽빽한 곳만 군집, 나머지는 노이즈. 모양이 둥글지 않아도 된다 | 보너스 2 (군집 1개) | 확인 |
+| 2001 | 스펙트럴 군집 (Ng, Jordan, Weiss) | 점들의 이웃 관계를 행렬로 만들고 그 고유벡터 공간에서 k-means | 안 씀 | 확인 |
+| 2003, 2007 | Elkan 가속, k-means++ | 같은 k-means를 더 빠르게, 더 좋은 시작점에서 | k-means++는 **분석의 시작점**(sklearn 기본값), Elkan은 비교에 씀 | 확인 |
+| 2016 | DEC (딥 임베딩 군집, Xie 외) | 신경망으로 "군집이 잘 되는 좌표"를 배우면서 동시에 군집 | 안 씀 | 확인 |
+
+스펙트럴 군집 논문은 k-means의 약점을 이렇게 짚었다.
+
+> "K-means easily fails when clusters do not correspond to convex regions" (Ng, Jordan, Weiss 2001, Section 4, p. 6)
+
+볼록한(둥글게 뭉친) 모양이 아닌 군집, 예를 들어 초승달이나 고리 모양은 중심 하나로 대표할 수 없다는 뜻이다. DEC 논문(ICML 2016) Table 2(p. 5)에는 같은 데이터에서 군집 정확도를 비교한 숫자가 있다.
+
+| 방법 | MNIST (손글씨 숫자) | REUTERS-10k (뉴스 기사) |
+|---|---|---|
+| k-means | 53.49% | 52.42% |
+| DEC w/o backprop (좌표를 고정) | 79.82% | 70.05% |
+| DEC | **84.30%** | **72.17%** |
+
+이미지·글처럼 원래 좌표(픽셀, 단어 빈도)가 군집에 맞지 않는 데이터에서는 좌표를 배우는 것이 크게 도왔다. 이 과제의 입력 6개는 서로 상관이 거의 없고(최대 0.031) 뚜렷한 덩어리가 없다(Silhouette 0.13). 이런 데이터에서는 좌표를 새로 배워도 **없는 덩어리를 만들 수는 없으므로**, 더 복잡한 군집법보다 K-Means로 구역을 나누고 해석에 집중한 선택이 맞다고 본다(DEC를 이 데이터에 직접 돌려 보지는 않았다).
+
 ### Random Forest: 나무 200그루의 확률을 평균한다
 
 ![Random Forest](figures/arch_random_forest.png)
+
+**학습 순서**
+1. 학습 고객 8,000명에서 8,000번 복원 추출해 이 나무만의 학습 데이터를 만든다. `class_weight="balanced"`라서 연체 고객은 한 번 뽑을 때 정상 고객보다 약 7.3배 잘 뽑히고, 뽑힌 데이터는 연체와 정상이 거의 반반이 된다.
+2. 변수 6개 중 무작위 2개를 후보로 뽑고, 가능한 기준값을 모두 시험해 지니 불순도(1 − 정상 비율² − 연체 비율²)가 가장 많이 줄어드는 질문을 고른다. 비율은 이렇게 뽑힌 데이터에서 센다(여러 번 뽑힌 고객은 뽑힌 횟수만큼 센다).
+3. 나뉜 두 칸에서 2를 되풀이한다. 깊이 8에 닿거나, 칸이 연체나 정상 한쪽으로만 채워지거나, 더 나누면 10명보다 작은 잎이 생길 수밖에 없을 때 멈춘다.
+4. 잎마다 연체 비율을 적어 둔다. 1\~4를 200번 되풀이한다.
+
+**예측 순서**: 고객을 200그루에 모두 넣고, 도착한 잎의 연체 비율 200개를 평균한다. 0.5 이상이면 거절이다. 고객 #861은 첫 번째 나무에서 질문 8개(연소득 > 4,442.5 → … → 연체 > 1.5 → … → 부채 비율 > 0.355 → 연소득 ≤ 5,843.5)를 지나 0.894인 잎에 도착한다(직접 계산). 나머지 나무까지 평균하면 0.649다.
+
+**그림 읽기**
 
 - **나무 한 그루 = 예/아니요 질문의 사다리**. 첫 번째 나무의 맨 위 질문은 "연소득 ≤ 4,442.5만원?"이다. "예"로 가면 연체 무게 비율이 0.5 → 0.71로, "아니요"로 가면 0.19로 갈린다. 지니 불순도(섞인 정도, 0.5면 반반) 0.5가 한 번의 질문으로 0.41과 0.31로 줄었다. 나무는 이런 질문을 깊이 8까지(잎 116개) 반복한다.
 - **나무마다 다르게 만드는 두 장치**: (1) 학습 고객 8,000명을 복원 추출로 다시 뽑아 나무마다 조금씩 다른 데이터로 학습하고, (2) 질문할 때마다 변수 6개 중 √6 ≈ 2개만 후보로 본다. 그래서 200그루의 맨 위 질문이 연소득 64그루, 연체 횟수 63그루, 부채 비율 39그루, 소비 점수 16그루, 나이 14그루, 카드 수 4그루로 나뉜다. 첫 번째 나무 2층에 "나이 ≤ 45.5?"가 나온 것도 후보가 2개뿐이라서다. 이런 우연한 질문은 200그루를 평균하면서 묻힌다.
@@ -301,9 +365,29 @@ PCA의 출발점이 된 논문이다. 점들에 "가장 잘 맞는" 직선이나
 
 같은 논문 10절은 "숲은 들여다볼 수 없다"고 인정하고, 숲이 어떤 변수에 기댔는지 재는 방법(Permutation Importance)도 냈다. 이 과제가 그 방법을 실제로 계산한 [트리 기본 중요도와 SHAP 비교](#원-논문에서-breiman-2001-10절-strobl-외-2007)에 옮겨 두었다.
 
+### Gradient Boosting: 앞 나무가 틀린 만큼을 다음 나무가 고친다
+
+분석에는 쓰지 않고 Random Forest와 비교하는 데만 썼다. 같은 나무를 쓰지만 합치는 방법이 반대다. Random Forest는 나무를 **따로** 키워 평균하고, Gradient Boosting은 **차례로** 키워 더한다.
+
+1. 모든 고객의 점수를 같은 값에서 시작한다. 점수는 log-odds, 즉 log(연체 확률 ÷ 정상 확률)이다. 0이면 확률 50%이고 클수록 연체 쪽이다.
+2. 고객마다 "정답(0/1) − 지금 확률", 즉 지금까지 틀린 만큼을 구한다.
+3. 얕은 나무(깊이 4) 하나가 이 오차를 맞히도록 학습한다.
+4. 나무의 답을 0.05배(`learning_rate`)로 줄여 점수에 더한다. 조금씩 고쳐야 한 나무의 실수에 끌려가지 않는다.
+5. 2\~4를 300번 되풀이하고, 마지막 점수를 시그모이드 1 ÷ (1 + e^(−점수))로 0\~1 확률로 바꾼다.
+
+`HistGradientBoosting`은 순서가 같고, 변수 값을 최대 255칸으로 먼저 묶어 기준값 후보를 줄인 빠른 구현이다. 원 논문은 Friedman(2001)이다([참고 자료](#참고-자료)). 성능과 SHAP 비중을 비교한 결과는 [Random Forest vs Gradient Boosting](#random-forest-vs-gradient-boosting)에 있다.
+
 ### SHAP: 기준값에서 출발해 변수 하나씩 기여를 더한다
 
 ![SHAP 덧셈](figures/arch_shap_steps.png)
+
+SHAP은 새 예측 모델이 아니라, 이미 학습한 Random Forest의 답을 변수별 몫으로 나누는 계산이다.
+
+**동작 순서**
+1. **기준값**: 변수를 하나도 모를 때의 예측을 구한다. 여기서는 0.500이다.
+2. **변수 넣기**: 변수를 하나씩 알려 주면서 예측이 얼마나 움직이는지 본다.
+3. **평균**: 움직인 양은 넣는 순서에 따라 달라지므로, 가능한 모든 순서(6! = 720가지)에 대해 평균한다. 이 평균이 그 변수의 SHAP 값이다.
+4. **검산**: 기준값에 변수 6개의 SHAP 값을 더하면 모델의 예측 확률과 같다.
 
 **거절 고객 #861**: 기준값 0.500 + 연체 횟수(2회) +0.338 + 부채 비율(0.49) −0.096 + 연소득(4,632) −0.085 + 카드 수 −0.010 + 나이 +0.002 + 소비 점수 +0.001 = **0.649**. `predict_proba`와 같다.
 
@@ -444,65 +528,6 @@ LIME은 "근처"의 가중치를 경험으로 정했고, 그래서 덧셈 검산
 | path와 interventional에서 연소득 SHAP −0.085 vs +0.047 | Chen 2020, Janzing 2019 | SHAP 다음 세대의 핵심 논쟁("빈칸을 무엇으로 채우나")이 이 과제에서도 부호를 바꿀 만큼 컸다 |
 | Dependence Plot의 연체 0 → 1회 계단 (부분 의존 +21.4%p, SHAP 평균 +24.9%p) | Friedman 2001의 부분 의존 → SHAP Dependence | 평균 곡선 대신 고객마다 점을 찍어 같은 값에서의 흩어짐(상호작용)까지 보였다 |
 | 대시보드에서 연체 0 → 2회로 바꾸면 1.5% → 63.1% | Wachter 2017, Ustun 2019 | "왜?"(SHAP) 다음 질문인 "무엇을 바꾸면?"을 손으로 확인한 셈이다. 자동으로 최소 변화를 찾지는 않는다 |
-
-### DBSCAN과 Hierarchical: 다른 방식으로 묶는다
-
-![DBSCAN과 Hierarchical](figures/arch_dbscan_hierarchical.png)
-
-- **DBSCAN (왼쪽, 고객 120명 × 연소득·부채 비율 2개)**: 반지름 0.35 원 안에 자기 자신을 포함해 4명 이상이 있으면 "핵심"(75명), 핵심의 원 안에는 있지만 스스로는 핵심이 아니면 "경계"(16명), 어디에도 안 들면 "노이즈"(29명)다. 핵심끼리 원이 겹치면 한 군집으로 이어 붙여 5개 군집이 생겼다. K를 미리 정하지 않는다.
-- **Hierarchical Ward (오른쪽, 고객 12명 × 입력 6개)**: 처음엔 12명이 각자 무리다. 합쳤을 때 무리 안 퍼짐이 가장 적게 늘어나는 두 무리를 하나씩 합친다. 첫 번째 합침의 높이 1.43, 마지막(11번째) 6.17. 빨간 선에서 자르면 4무리가 된다. 전체 데이터 결과는 [보너스 2](#보너스-2-군집화-알고리즘-비교)에 있다.
-
-#### 원 논문에서: Ester 외 (1996), DBSCAN
-
-> "The key idea is that for each point of a cluster the neighborhood of a given radius has to contain at least a minimum number of points, i.e. the density in the neighborhood has to exceed some threshold." (Section 3, p. 227)
-
-군집 안의 점 주변(반지름 Eps)에는 점이 일정 수(MinPts) 이상 있어야 한다. 즉 군집은 **빽빽한 곳**이다. 논문의 정의를 옮기면 다음과 같다(스캔본의 기호가 깨져 표준 표기로 옮겼다).
-
-| 정의 | 내용 | 이 과제 예시 (위 왼쪽 그림) |
-|---|---|---|
-| Definition 1 (Eps-neighborhood, p. 227) | N_Eps(p) = {q ∈ D ∣ dist(p, q) ≤ Eps} | 반지름 0.35 원 |
-| Definition 2 (directly density-reachable, p. 228) | p ∈ N_Eps(q)이고 \|N_Eps(q)\| ≥ MinPts ("core point condition") | `min_samples=4` |
-| Definition 5 (cluster, p. 228) | 밀도로 이어지는 점을 모두 포함하고(Maximality), 안의 점끼리는 모두 밀도로 연결된다(Connectivity) | 군집 5개 |
-| Definition 6 (noise, p. 228) | 어느 군집에도 속하지 않는 점 | 노이즈 29명 |
-
-N_Eps(q)에는 q 자신도 들어간다(자기와의 거리 0 ≤ Eps). sklearn의 `min_samples`도 같아서 문서에 "This includes the point itself"라고 적혀 있다. 그래서 위 그림의 "핵심"은 **자기 자신을 포함해** 원 안에 4명 이상인 고객이다.
-
-> "Therefore, we eliminate the parameter MinPts by setting it to 4 for all databases (for 2-dimensional data)." (Section 4.2, p. 230)
-
-2차원 데이터에는 MinPts = 4로 충분하다고 했다. 위 2차원 예시의 `min_samples=4`가 이 값이다. Eps는 점마다 k번째로 가까운 이웃까지의 거리(k-dist)를 정렬한 그래프(sorted k-dist graph)에서 고르고, 노이즈 비율을 짐작할 수 있으면 그 비율로 경계를 정하자고 제안했다. [보너스 2](#보너스-2-군집화-알고리즘-비교)에서 6차원 데이터에 `min_samples=12`(2 × 변수 6개)를 쓰고 k-거리의 90% 지점을 eps로 고른 것(노이즈를 약 10%로 본 것)이 이 방법을 따른 것이다.
-
-세는 방법은 한 가지 다르다. 논문의 k-dist는 **자기 자신을 빼고** 센 k번째 이웃까지의 거리다(논문도 그 반지름 안에는 "exactly k+1 points"가 있다고 적었다). 이 과제의 k-거리는 sklearn `kneighbors`가 자기 자신을 첫 이웃(거리 0)으로 돌려주므로 **자기 자신을 포함해** 센 12번째 점까지의 거리, 즉 자기 말고 11번째 이웃까지의 거리다. `min_samples`도 자기를 포함해 세므로, 이렇게 세면 "k-거리 ≤ eps"와 "핵심 점"이 정확히 같은 조건이 된다.
-
-#### 원 논문에서: Ward (1963), "Hierarchical Grouping to Optimize an Objective Function"
-
-Ward는 무리를 합칠 때마다 잃는 정보를 목적 함수로 두고, 그 손실이 **가장 작은 두 무리를 합치는** 방법을 제안했다. 목적 함수로 무리 안 오차 제곱합(퍼짐)을 쓴 것이 오늘날 "Ward 연결"(`linkage="ward"`)이다. 이 논문은 공개된 원문을 구하지 못해 문장을 직접 인용하지 않았다.
-
-### 군집의 계보 (짧게)
-
-위 [모델 설명(XAI) 계보](#모델-설명xai-계보-이-과제의-방법은-어디쯤인가)와 같은 방식으로 정리하면, 이 과제의 K-Means가 가장 오래된 갈래에 있다. 보너스 2에서 비교한 Ward와 DBSCAN은 그다음 갈래다.
-
-| 시기 | 방법 | 무엇이 바뀌었나 | 이 과제 | 원문 확인 |
-|---|---|---|---|---|
-| 1957 (출판 1982) | Lloyd 알고리즘 (k-means) | 중심과 배정을 번갈아 맞춘다 | **분석에 씀** (K=4) | 확인 |
-| 1963 | Ward 계층 군집 | 합칠 때 늘어나는 퍼짐이 가장 작은 둘을 합친다. K를 나중에 정한다 | 보너스 2 (ARI 0.38) | 못 함 |
-| 1996 | DBSCAN (밀도 기반) | 빽빽한 곳만 군집, 나머지는 노이즈. 모양이 둥글지 않아도 된다 | 보너스 2 (군집 1개) | 확인 |
-| 2001 | 스펙트럴 군집 (Ng, Jordan, Weiss) | 점들의 이웃 관계를 행렬로 만들고 그 고유벡터 공간에서 k-means | 안 씀 | 확인 |
-| 2003, 2007 | Elkan 가속, k-means++ | 같은 k-means를 더 빠르게, 더 좋은 시작점에서 | 비교에 씀 | 확인 |
-| 2016 | DEC (딥 임베딩 군집, Xie 외) | 신경망으로 "군집이 잘 되는 좌표"를 배우면서 동시에 군집 | 안 씀 | 확인 |
-
-스펙트럴 군집 논문은 k-means의 약점을 이렇게 짚었다.
-
-> "K-means easily fails when clusters do not correspond to convex regions" (Ng, Jordan, Weiss 2001, Section 4, p. 6)
-
-볼록한(둥글게 뭉친) 모양이 아닌 군집, 예를 들어 초승달이나 고리 모양은 중심 하나로 대표할 수 없다는 뜻이다. DEC 논문(ICML 2016) Table 2(p. 5)에는 같은 데이터에서 군집 정확도를 비교한 숫자가 있다.
-
-| 방법 | MNIST (손글씨 숫자) | REUTERS-10k (뉴스 기사) |
-|---|---|---|
-| k-means | 53.49% | 52.42% |
-| DEC w/o backprop (좌표를 고정) | 79.82% | 70.05% |
-| DEC | **84.30%** | **72.17%** |
-
-이미지·글처럼 원래 좌표(픽셀, 단어 빈도)가 군집에 맞지 않는 데이터에서는 좌표를 배우는 것이 크게 도왔다. 이 과제의 입력 6개는 서로 상관이 거의 없고(최대 0.031) 뚜렷한 덩어리가 없다(Silhouette 0.13). 이런 데이터에서는 좌표를 새로 배워도 **없는 덩어리를 만들 수는 없으므로**, 더 복잡한 군집법보다 K-Means로 구역을 나누고 해석에 집중한 선택이 맞다고 본다(DEC를 이 데이터에 직접 돌려 보지는 않았다).
 
 ## 인사이트 리포트
 
@@ -1089,6 +1114,110 @@ XGBoost, LightGBM은 명세가 쓰지 말라고 한 외부 라이브러리라 �
 3. **나머지 3개 변수 비중은 Boosting이 더 크다 (7% vs 3%).** 얕은 나무를 차례로 쌓는 Boosting은 앞 나무가 남긴 작은 오차를 노이즈 변수로도 맞추려 하는 것으로 보인다. 학습률을 낮추거나 조기 종료를 쓰면 줄어들 것이다(이 저장소에서는 시험하지 않았다).
 4. **Random Forest를 유지한 이유**: AUC 차이가 작고, 나무를 독립적으로 만들어 설명(확률 단위 SHAP)이 직관적이며, 명세가 Random Forest를 예로 든다.
 
+## 설치 방법
+
+Python 3.10 이상이 필요하다. 실행 확인은 Python 3.12에서 했다.
+
+```bash
+pip install -r requirements.txt
+```
+
+[uv](https://docs.astral.sh/uv/)를 쓰면 가상 환경 생성과 설치를 한 번에 한다(`pyproject.toml`, `uv.lock`, `.python-version` 사용).
+
+```bash
+uv sync
+```
+
+**Ubuntu 24.04 LTS (OrbStack 등 리눅스)**: 시스템 패키지와 uv를 먼저 설치하고 `uv sync --locked`를 쓴다. `fonts-nanum`은 그림의 한글(NanumGothic), `libgl1`·`libglib2.0-0t64`는 OpenCV, `libgomp1`은 병렬 계산용이다. 대시보드는 `uv run streamlit run src/app.py` 후 Mac 브라우저에서 `http://localhost:8501`을 연다.
+
+```bash
+sudo apt-get update && sudo apt-get install -y git curl ca-certificates fontconfig fonts-nanum libgl1 libglib2.0-0t64 libgomp1
+```
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env && uv sync --locked
+```
+
+**OrbStack으로 자동 시연 (Mac)**: [OrbStack](https://orbstack.dev/download)을 설치하고 앱을 한 번 실행해 두면, 이 폴더에서 아래 한 줄로 Ubuntu 24.04 LTS 머신 `codyssey`를 만들고(처음 한 번), 이 저장소를 머신 안 `~/codyssey/` 아래로 복사해 위의 설치와 시연을 차례로 한다. Mac 쪽 파일은 바꾸지 않고, 끝나면 머신 안 결과 폴더를 Finder로 연다(`~/OrbStack/codyssey/home/<사용자>/codyssey/codyssey_A5-2`). 이 저장소를 만든 Mac에서 설치를 뺀 시연 시간은 약 4분이었다(대부분 군집 분석 약 2.5분). `--full`은 나머지 실험까지 전체를 다시 만든다. `--serve`를 붙이면 시연 뒤 Streamlit 대시보드를 띄우고 Mac 브라우저로 `http://localhost:8501`을 연다(끝내려면 Ctrl+C).
+
+```bash
+bash scripts/orbstack_demo.sh
+```
+
+시연 단계 ([scripts/orbstack_demo.sh](scripts/orbstack_demo.sh)):
+
+1. 명세 코드로 데이터 만들기
+2. 군집 분석 (K-Means, PCA, 페르소나)
+3. Random Forest와 SHAP 설명
+4. 대시보드를 브라우저 없이 3가지 입력으로 점검
+
+| 라이브러리 | 버전 (Python 3.12) | 용도 |
+|---|---|---|
+| scikit-learn | 1.9.1 | StandardScaler, KMeans, PCA, RandomForest, GridSearchCV, Agglomerative, DBSCAN |
+| shap | 0.54.1 | TreeExplainer, Summary/Waterfall/Force/Dependence Plot |
+| numpy, pandas | 2.5.5, 3.1.2 | 데이터 처리 |
+| matplotlib | 3.11.2 | 그림 (한글 글꼴 AppleGothic) |
+| streamlit | 1.68.0 | 보너스 1 대시보드 |
+
+XGBoost, LightGBM 같은 외부 모델링 라이브러리는 설치하지도 실행하지도 않았다. 보너스 2의 덴드로그램 그림에만 scipy(scikit-learn을 설치할 때 함께 들어옴)를 썼다.
+
+## 실행 방법
+
+명세의 실행 순서(`analysis_clustering` → `analysis_shap` → README 정리)를 따른다. 코드는 모두 `src/`에 있고, 모든 명령은 **저장소 맨 위 폴더**에서 실행한다(명세 원본 그대로인 `src/data_gen.py`는 실행한 폴더에 `finance_data.csv`를 만들기 때문이다. 나머지 스크립트는 `src/common.py`의 `ROOT`로 맨 위의 `finance_data.csv`, `artifacts/`, `figures/`, `logs/`를 찾는다). pip으로 설치했다면 가상 환경을 켠 뒤 `uv run`을 빼고 실행한다.
+
+| 순서 | 명령 | 하는 일 | 결과 |
+|---|---|---|---|
+| 1 | `uv run python src/data_gen.py` | 명세 코드로 `finance_data.csv` 생성 (10,000행) | `finance_data.csv` |
+| 2 | `uv run python src/analysis_clustering.py` | 스케일링, K 탐색(2\~10), K-Means, PCA, 페르소나 | `logs/analysis_clustering.log`, `figures/cluster_*.png`, `figures/pca_*.png`, `artifacts/clustering.joblib` |
+| 3 | `uv run python src/analysis_shap.py` | Random Forest 학습, SHAP Global·Local·Dependence, 중요도 3종 비교 | `logs/analysis_shap.log`, `figures/shap_*.png`, `figures/force_*`, `figures/importance_compare.png`, `artifacts/model.joblib` |
+| 4 | `uv run python src/monitoring.py` | 드리프트 시나리오 4개로 운영 경보와 재학습 효과 시험 (약 1분) | `logs/monitoring.log`, `figures/monitoring_*.png` |
+| 5 | `uv run python src/architecture.py` | 모델 구조·동작 원리 그림 6장 (약 20초) | `logs/architecture.log`, `figures/arch_*.png` |
+| 6 | `uv run python src/shap_bruteforce.py` | SHAP 값을 정의대로 직접 계산(64개 묶음 × 나무 200그루)해 TreeExplainer와 비교 (약 10초) | `logs/shap_bruteforce.log` |
+| 7 | `uv run python src/framework_compare.py` | 직접 구현·다른 계산 방법·Boosting과 비교 (약 30초) | `logs/framework_compare.log`, `figures/framework_compare.png` |
+| 8 | `uv run python src/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
+| 9 | `uv run streamlit run src/app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
+| 10 | `uv run python src/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
+| 11 | `uv run python src/xai_lineage.py` | 모델 설명(XAI) 계보 그림 (데이터·모델 없이 바로 실행) | `figures/xai_lineage.png` |
+
+1단계의 출력은 `logs/data_gen.log`로 저장하려면 `uv run python src/data_gen.py | tee logs/data_gen.log`로 실행한다. 2단계는 K마다 시작점(seed)을 5번 바꿔 Silhouette을 다시 재는 안정성 확인 때문에 가장 오래 걸린다(CPU가 한가하면 1\~2분, 바쁘면 10분 이상). 3단계는 GridSearchCV(12조합 × 5겹) 때문에 1\~2분 걸린다.
+
+**재현 방법 (Seed)**
+- 데이터: 명세 코드의 `np.random.seed(42)`.
+- 그 밖의 모든 난수는 `src/common.py`의 `RANDOM_STATE = 42` 하나로 고정했다: K-Means 시작점, PCA, 학습/테스트 분할, 교차 검증 분할, Random Forest, 보너스 2의 표본 추출.
+- K 안정성 확인만 일부러 seed 0\~4를 쓴다.
+- 같은 명령을 다시 실행하면 로그의 숫자가 그대로 나온다. "완료 (N초)"와 SHAP 계산 시간만 컴퓨터에 따라 다르다.
+
+`artifacts/`(학습한 모델)와 `finance_data.csv`는 다시 만들 수 있으므로 git에 올리지 않는다(`.gitignore`).
+
+## 파일 구조
+
+```
+codyssey_A5-2/
+├── src/                              # 코드 (모든 명령은 저장소 맨 위에서 `uv run python src/...`)
+│   ├── data_gen.py                   # 명세 코드 그대로: 실행한 폴더(맨 위)에 finance_data.csv 생성
+│   ├── common.py                     # 공통 설정: 경로(ROOT = 저장소 맨 위), 변수 목록, 한글 이름, 글꼴, 로그, 그림 저장
+│   ├── analysis_clustering.py        # 1단계: 스케일링 → K 선정 → K-Means → PCA → 페르소나
+│   ├── analysis_shap.py              # 2·3단계: Random Forest → SHAP Global/Local/Dependence → 군집 연결
+│   ├── monitoring.py                 # 운영: 드리프트 시나리오, PSI 경보, 재학습 효과
+│   ├── architecture.py               # 모델 구조와 동작 원리 그림 (실제 데이터·모델)
+│   ├── shap_bruteforce.py            # SHAP을 정의대로 직접 계산해 TreeExplainer와 비교
+│   ├── framework_compare.py          # 직접 구현 K-Means, SHAP 계산 방법, 다른 나무 모델과 비교
+│   ├── simple_kmeans.py              # NumPy로 직접 만든 K-Means (비교·그림용)
+│   ├── analysis_cluster_compare.py   # 보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
+│   ├── app.py                        # 보너스 1: Streamlit 대시보드
+│   ├── check_app.py                  # app.py 자동 점검 (Streamlit AppTest)
+│   └── xai_lineage.py                # 모델 설명(XAI) 계보 그림
+├── finance_data.csv                  # (git 제외) src/data_gen.py가 만든 데이터
+├── figures/                      # 그림 PNG + Force Plot HTML
+├── logs/                         # 실행 로그 ("(직접 계산)"이라고 적은 것을 뺀 문서 숫자의 출처)
+├── docs/presentation.html        # 발표 슬라이드 (브라우저로 열기, ← → 이동, N 발표자 노트)
+├── artifacts/                    # (git 제외) clustering.joblib, model.joblib
+├── pyproject.toml, uv.lock, .python-version, requirements.txt
+├── README.md                     # 인사이트 리포트 (이 문서)
+└── STUDY.md                      # 공부 가이드
+```
+
+명세는 노트북 또는 스크립트를 허용한다. 이전 과제들과 같이 스크립트로 만들어 `uv run` 한 줄로 처음부터 재현되게 했다. 맨 위 폴더에는 코드 없이 문서·결과·설정만 두고, 코드는 `src/`에 모았다.
 
 ## 요구 사항별 위치
 
