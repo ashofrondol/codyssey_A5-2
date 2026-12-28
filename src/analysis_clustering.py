@@ -21,7 +21,7 @@ from common import (ARTIFACT_DIR, FEATURES, KOR, RANDOM_STATE, TARGETS, Tee,
                     load_data, save_fig, setup_korean_font)
 
 K_RANGE = range(2, 11)
-CHOSEN_K = 4  # 선정 이유는 아래 choose_k()의 출력과 README "최적 K 선정" 참고
+CHOSEN_K = 4  # 선정 이유는 아래 choose_k()의 출력과 README "결정 2"와 docs/03_insight_report.md "최적 K 선정" 참고
 STABILITY_SEEDS = range(5)
 
 PALETTE = ["#d1495b", "#2e86ab", "#66a182", "#edae49", "#8d6a9f", "#5c5c5c"]

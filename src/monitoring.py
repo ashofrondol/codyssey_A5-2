@@ -26,7 +26,7 @@ from common import (FEATURES, KOR, RANDOM_STATE, Tee, load_artifact, load_data,
 MONTH_N = 2000  # 한 달 신청 고객 수 (테스트 세트와 같은 크기)
 TOP3 = ["annual_income", "overdue_count_6m", "debt_ratio"]
 
-# 경보 규칙 (README '운영 모니터링' 절과 같은 값)
+# 경보 규칙 (docs/04_operations_and_bonus.md '운영 모니터링' 절과 같은 값)
 PSI_WATCH, PSI_ALARM = 0.10, 0.25  # 금융권에서 흔히 쓰는 PSI 기준
 REJECT_GAP = 5.0  # 거절 비율이 기준보다 5%p 넘게 바뀌면 경보
 AUC_DROP = 0.03  # 정답이 들어온 뒤 AUC가 0.03 넘게 떨어지면 재학습

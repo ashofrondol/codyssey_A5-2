@@ -1,6 +1,6 @@
 """모델 설명(XAI) 계보 그림: 이 과제가 쓴 설명 방법이 예전 방법들 사이에서 어디쯤인지 보여 준다.
 
-데이터나 모델은 읽지 않는다. 연도와 이름은 README "모델 설명(XAI) 계보" 절의 표에 적은 원문(또는 참고문헌 목록)에서
+데이터나 모델은 읽지 않는다. 연도와 이름은 docs/02_classifier_and_shap.md "모델 설명(XAI) 계보" 절의 표에 적은 원문(또는 참고문헌 목록)에서
 확인한 것만 넣었다. 이 과제에서 실제로 계산한 방법은 굵은 글씨와 강조색(주황)으로 표시한다.
 
 실행: uv run python src/xai_lineage.py
@@ -123,7 +123,7 @@ def main() -> None:
 
     # 범례
     ax.add_patch(FancyBboxPatch((-2.25, ys[0] + 1.0), 0.4, 0.3, boxstyle="round,pad=0.02", fc=ACCENT, ec=ACCENT))
-    ax.text(-1.75, ys[0] + 1.15, "이 과제에서 직접 계산한 방법 (README 'SHAP 계산 방법과 중요도 방법')",
+    ax.text(-1.75, ys[0] + 1.15, "이 과제에서 직접 계산한 방법 (docs/05_frameworks.md 'SHAP 계산 방법과 중요도 방법')",
             va="center", fontsize=9.5, fontweight="bold")
     ax.set_title("모델 설명(XAI)의 계보: 계수·불순도 → 섞기 → 국소 근사 → Shapley(SHAP) → 반사실",
                  fontsize=14, fontweight="bold", pad=34)
