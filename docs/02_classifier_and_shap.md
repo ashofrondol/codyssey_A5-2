@@ -12,10 +12,10 @@
 - [Gradient Boosting: 앞 나무가 틀린 만큼을 다음 나무가 고친다](#gradient-boosting-앞-나무가-틀린-만큼을-다음-나무가-고친다)
 - [SHAP의 아이디어: 공을 나누는 방법](#shap의-아이디어-공을-나누는-방법)
 - [SHAP: 기준값에서 출발해 변수 하나씩 기여를 더한다](#shap-기준값에서-출발해-변수-하나씩-기여를-더한다)
-  - [원 논문에서: Lundberg & Lee (2017), Lundberg 외 (2020)](#원-논문에서-lundberg--lee-2017-lundberg-외-2020)
   - [직접 계산해 보기: SHAP 값 하나는 어떻게 나오나](#직접-계산해-보기-shap-값-하나는-어떻게-나오나)
+  - [SHAP 그림 읽기: Summary, Waterfall, Force, Dependence](#shap-그림-읽기-summary-waterfall-force-dependence)
+  - [원 논문에서: Lundberg & Lee (2017), Lundberg 외 (2020)](#원-논문에서-lundberg--lee-2017-lundberg-외-2020)
   - [SHAP 바로 앞의 방법: LIME (Ribeiro 외 2016)과 Kernel SHAP](#shap-바로-앞의-방법-lime-ribeiro-외-2016과-kernel-shap)
-- [SHAP 그림 읽기: Summary, Waterfall, Force, Dependence](#shap-그림-읽기-summary-waterfall-force-dependence)
 - [모델 설명(XAI) 계보: 이 과제의 방법은 어디쯤인가](#모델-설명xai-계보-이-과제의-방법은-어디쯤인가)
   - [갈래마다 무엇이 바뀌었나](#갈래마다-무엇이-바뀌었나)
   - [이 과제의 결과와 계보의 연결](#이-과제의-결과와-계보의-연결)
@@ -27,7 +27,7 @@
 | 개념 | 뜻 | 숫자 예시 |
 |---|---|---|
 | 결정 트리 | "연체 횟수 ≥ 2?" 같은 예/아니요 질문을 이어 붙여 판정 | 연체 ≥ 2 → 예 → 소득 < 4000? → 예 → 위험 |
-| 랜덤 포레스트 | 서로 조금씩 다른 트리 200그루의 평균 | 트리 200개 중 130개가 "연체"면 확률 0.65 |
+| 랜덤 포레스트 | 서로 조금씩 다른 트리 200그루의 평균 | 나무 세 그루가 0.9, 0.6, 0.3을 내면 (0.9 + 0.6 + 0.3) ÷ 3 = 0.6 |
 | class_weight="balanced" | 적은 쪽(연체 12%)의 틀림에 더 큰 벌점 | 연체 1건 틀림 = 정상 약 7.3건 틀림 (88 / 12) |
 | AUC | 연체자와 정상인을 한 명씩 뽑았을 때 연체자에게 더 높은 확률을 줄 확률 | 0.5 = 동전 던지기, 1.0 = 완벽 |
 
@@ -36,6 +36,20 @@
 **왜 `credit_score`를 입력에 안 넣나**: `is_overdue`는 "`credit_score`가 하위 15%이고 80% 확률"로 만들어진다. `credit_score`를 넣으면 모델은 그 값 하나만 보고, SHAP도 "점수가 낮아서 거절"이라고만 말한다. 고객에게 "점수를 올리세요"는 설명이 아니다. 대신 점수를 만드는 재료(소득, 연체 횟수, 부채 비율)를 넣으면 "연체가 2번 있어서"처럼 행동으로 바꿀 수 있는 이유가 나온다. 실제로 넣어 본 결과는 [명세에서 확인할 점](06_spec.md#명세에서-확인할-점)에 있다.
 
 **A5-1과의 관계**: 명세는 "Mission 23(A5-1)에서 학습한 모델"을 설명하라고 한다. 이 저장소는 저장소 하나만으로 재현되도록, 같은 데이터와 같은 방식(Random Forest, class_weight, GridSearchCV)으로 모델을 다시 학습해 혼자서도 돌아가게 했다.
+
+**외우기와 배우기: 왜 데이터를 나누나**
+
+지도 학습은 학습 데이터의 정답만 보고 맞춘다. 나무를 끝없이 키우면 규칙 대신 고객 한 명 한 명을 외워, 처음 보는 고객에게는 틀린다(**과적합**). 그래서 역할을 나눴다.
+
+- **교차 검증(CV)**: 학습 8,000명을 5조각으로 나눠, 4조각(6,400명)으로 배우고 남은 1조각(1,600명)으로 점수를 재는 일을 조각을 바꿔 가며 5번 한다.
+
+| 무엇을 | 누가 정하나 | 어떤 데이터로 |
+|---|---|---|
+| 파라미터 (질문, 기준값, 잎의 비율) | `fit()`이 자동으로 | 학습 8,000명 (교차 검증 중에는 학습 조각 6,400명) |
+| 하이퍼파라미터 (나무 깊이, 잎의 최소 인원) | 사람이 후보 12조합을 주고 GridSearchCV가 고름 | 교차 검증의 검증 조각 1,600명 × 5번 (깊이 8, 잎 10명, CV AUC 0.9478) |
+| 마지막 성적 | 아무것도 고치지 않음 | 테스트 2,000명 (AUC 0.9422) |
+
+CV AUC와 테스트 AUC는 둘 다 학습에 쓰지 않은 고객으로 잰 점수다. 두 값이 0.006 차이로 비슷하고 모두 높으므로, 처음 보는 고객에게도 통하는 규칙을 배웠다고 볼 수 있다. 외운 정도는 학습 고객의 점수와 비교해서 본다. 학습 AUC는 0.971(직접 계산)로 테스트보다 0.029 높아, 조금 외웠지만 크지 않다.
 
 ## Random Forest: 나무 200그루의 확률을 평균한다
 
@@ -53,7 +67,7 @@
 
 - **나무 한 그루 = 예/아니요 질문의 사다리**. 첫 번째 나무의 맨 위 질문은 "연소득 ≤ 4,442.5만원?"이다. "예"로 가면 연체 무게 비율이 0.5 → 0.71로, "아니요"로 가면 0.19로 갈린다. 지니 불순도(섞인 정도, 0.5면 반반) 0.5가 한 번의 질문으로 0.41과 0.31로 줄었다. 나무는 이런 질문을 깊이 8까지(잎 116개) 반복한다.
 - **나무마다 다르게 만드는 두 장치**: (1) 학습 고객 8,000명을 복원 추출로 다시 뽑아 나무마다 조금씩 다른 데이터로 학습하고, (2) 질문할 때마다 변수 6개 중 √6 ≈ 2개만 후보로 본다. 그래서 200그루의 맨 위 질문이 연소득 64그루, 연체 횟수 63그루, 부채 비율 39그루, 소비 점수 16그루, 나이 14그루, 카드 수 4그루로 나뉜다. 첫 번째 나무 2층에 "나이 ≤ 45.5?"가 나온 것도 후보가 2개뿐이라서다. 이런 우연한 질문은 200그루를 평균하면서 묻힌다.
-- **최종 확률 = 200그루의 확률 평균**. 고객 #861에게 200그루가 낸 연체 확률은 0.000에서 1.000까지 흩어지고, 150그루가 0.5 이상이라고 답했다. 평균 **0.6494**가 `predict_proba`의 값과 정확히 같다. 한 그루는 틀려도 다수가 맞으면 평균이 맞는다.
+- **최종 확률 = 200그루의 확률 평균**. 고객 #861에게 200그루가 낸 연체 확률은 0.000에서 1.000까지 흩어지고, 150그루가 0.5 이상이라고 답했다. 평균 **0.6494**가 `predict_proba`의 값과 정확히 같다. 한 그루가 크게 틀려도 나머지와 평균하면 영향이 작아진다.
 
 ### 원 논문에서: Breiman (2001), "Random Forests"
 
@@ -173,37 +187,11 @@ SHAP은 새 예측 모델이 아니라, 이미 학습한 Random Forest의 답을
 
 TreeExplainer는 나무마다 "이 변수를 모르면 어느 가지로 갈지"를 학습 때 각 가지로 간 고객 비율로 나눠 계산한다. 변수 6개의 모든 조합(2⁶ = 64가지)을 하나씩 돌리지 않고 나무 길을 따라가며 한 번에 정확한 값을 얻는다([공을 나누는 방법](#shap의-아이디어-공을-나누는-방법)의 상금 나누기와 같은 값).
 
-### 원 논문에서: Lundberg & Lee (2017), Lundberg 외 (2020)
-
-> "Additive feature attribution methods have an explanation model that is a linear function of binary variables: g(z′) = φ₀ + Σᵢ₌₁ᴹ φᵢz′ᵢ" (Lundberg & Lee 2017, Section 2, Definition 1)
-
-설명을 **덧셈 하나**로 쓴다. z′ᵢ는 변수 i를 "안다(1) / 모른다(0)", φ₀는 아무것도 모를 때의 값(기준값 0.500), φᵢ는 변수 i의 기여다. 위 그림의 막대 하나하나가 φᵢ다.
-
-> "The explanation model g(x′) matches the original model f(x) when x = hx(x′)." (Section 3, Property 1 (Local accuracy))
-
-모든 변수를 알 때의 설명 합은 **모델의 실제 출력과 같아야 한다**. 고객 #861의 0.500 + 0.149 = 0.649가 `predict_proba`와 같은 것이 이 성질이다. 나머지 두 성질은 **missingness**(없는 변수의 기여는 0)와 **consistency**(모델이 어떤 변수에 더 기대도록 바뀌면 그 변수의 기여는 줄지 않는다)다.
-
-> "Theorem 1 Only one possible explanation model g follows Definition 1 and satisfies Properties 1, 2, and 3" (Section 3)
-
-이 세 성질을 모두 지키는 덧셈 설명은 **하나뿐**이고, 그것이 게임 이론의 Shapley 값이다(변수를 넣는 모든 순서에 대해 그 변수가 더한 몫을 평균한 값, [공을 나누는 방법](#shap의-아이디어-공을-나누는-방법)의 상금 나누기).
-
-> "These are the Shapley values of a conditional expectation function of the original model" (Section 4), 여기서 fx(z′) = f(hx(z′)) = E[f(z) | z_S]
-
-"변수를 모른다"를 **그 변수에 대해 평균을 낸다**로 정의한다. 아는 변수 S만 고정하고 나머지는 평균한 예측값이 E[f(z) | z_S]다.
-
-> "Algorithm 1 finds E[f(x) | xS] by recursively following the decision path for x if the split feature is in S, and taking the weighted average of both branches if the split feature is not in S." (Lundberg 외 2020, Methods 10.1.1)
-
-나무에서 이 평균을 내는 방법이다. 아는 변수로 묻는 가지는 고객의 값대로 따라가고, **모르는 변수로 묻는 가지는 양쪽을 다 가서** 학습 때 각 가지로 간 고객 비율(cover)로 가중 평균한다. 이 과제는 `shap.TreeExplainer(model)`처럼 배경 데이터를 주지 않으므로 shap이 바로 이 방식(`tree_path_dependent`)을 쓴다.
-
-> "Letting T be the number of trees, D the maximum depth of any tree, and L the number of leaves, Tree SHAP has worst case complexity of O(TLD2). This represents an exponential complexity improvement over previous exact Shapley methods, which would have a complexity of O(TLM2M), where M is the number of input features." (Lundberg 외 2020, Methods 10.1)
-
-Shapley 값을 정의대로 구하면 변수 조합 2ᴹ개를 모두 돌아야 하지만, 나무 길을 따라가며 계산하면 변수 수 M이 지수로 들어가지 않는다. 이 과제에 넣으면 T = 200, L ≈ 102, D = 8, M = 6이라 TLD² ≈ 131만, TLM2ᴹ ≈ 783만으로 약 6배 차이다. 변수가 6개뿐이라 차이가 작지만, 변수가 30개면 M2ᴹ/D² ≈ 5억 배가 된다.
-
 ### 직접 계산해 보기: SHAP 값 하나는 어떻게 나오나
 
 위의 덧셈은 결과다. 숫자 하나(예: 연체 횟수 +0.338)가 어떻게 나오는지 정의대로 직접 계산해 TreeExplainer와 비교했다([`src/shap_bruteforce.py`](../src/shap_bruteforce.py), [`logs/shap_bruteforce.log`](../logs/shap_bruteforce.log)).
 
-**1단계. 가치 함수 v(S)**: 변수 묶음 S만 알 때의 예측이다. v(S) = E[f(x) | x_S]. 나무 한 그루에서는 위 원 논문 발췌의 Algorithm 1대로 구한다. 질문 변수가 S 안에 있으면 고객의 값대로 한쪽 가지로 가고, S 밖이면 양쪽 가지를 다 가서 학습 때 각 가지로 간 무게(sklearn `weighted_n_node_samples`, `class_weight` 반영)로 가중 평균한다. 나무 200그루의 값을 평균하면 모델의 v(S)다. 변수 6개라 S는 2⁶ = 64가지다.
+**1단계. 가치 함수 v(S)**: 변수 묶음 S만 알 때의 예측이다. v(S) = E[f(x) | x_S]. 나무 한 그루에서는 아래 [원 논문 발췌](#원-논문에서-lundberg--lee-2017-lundberg-외-2020)의 Algorithm 1대로 구한다. 질문 변수가 S 안에 있으면 고객의 값대로 한쪽 가지로 가고, S 밖이면 양쪽 가지를 다 가서 학습 때 각 가지로 간 무게(sklearn `weighted_n_node_samples`, `class_weight` 반영)로 가중 평균한다. 나무 200그루의 값을 평균하면 모델의 v(S)다. 변수 6개라 S는 2⁶ = 64가지다.
 - 아무것도 모를 때 v(∅) = **0.499863** = TreeExplainer 기준값
 - 다 알 때 v(전체) = predict_proba (고객 #861: **0.649352**)
 
@@ -239,6 +227,48 @@ Shapley 값을 정의대로 구하면 변수 조합 2ᴹ개를 모두 돌아야 
 
 처음에는 고객 #6163에서 8.1e-5 차이가 났다. sklearn 나무는 입력을 **float32**로 바꾼 뒤 분기 기준과 비교하는데, 부채 비율 0.22는 float32로 정확히 표현되지 않아 기준 근처의 분기 3곳에서 다른 가지로 갔기 때문이다. 직접 계산도 float32로 비교하도록 맞추자 차이가 사라졌다.
 
+### SHAP 그림 읽기: Summary, Waterfall, Force, Dependence
+
+| 그림 | 범위 | 질문 | 읽는 법 | 이 저장소 |
+|---|---|---|---|---|
+| Summary Plot (beeswarm) | Global (전체) | 어떤 변수가 중요하고, 값이 크면 위험을 올리나 내리나? | 한 점 = 고객 한 명. 가로 = SHAP, 색 = 변수 값(빨강 큼, 파랑 작음). 위에 있을수록 중요 | [`figures/shap_summary.png`](../figures/shap_summary.png) |
+| Bar Plot | Global | 변수 순위만 | 평균 \|SHAP\| | [`figures/shap_importance_bar.png`](../figures/shap_importance_bar.png) |
+| Waterfall Plot | Local (한 명) | 이 고객은 왜 이 확률인가? | 아래 기준값 E[f(X)]에서 시작해 변수마다 막대만큼 더하고 빼서 맨 위 f(x)에 도착 | [`figures/shap_waterfall_reject.png`](../figures/shap_waterfall_reject.png) |
+| Force Plot | Local | 위와 같음 | 빨강(올림)과 파랑(내림) 화살표가 줄다리기해서 멈춘 곳이 예측 | [`figures/force_reject.html`](../figures/force_reject.html) |
+| Dependence Plot | 변수 하나 | 이 변수 값이 바뀌면 예측이 어떻게 바뀌나? | 가로 = 변수 값, 세로 = 그 변수의 SHAP. 색 = 함께 영향을 주는 다른 변수 | [`figures/shap_dependence_*.png`](../figures/) |
+
+**Global과 Local의 차이 (숫자 예시)**: 전체 고객에서 "연체 횟수"의 평균 |SHAP|이 1등이어도, 연체 0회이고 소득이 아주 낮은 고객 한 명에게는 "연소득"이 가장 큰 이유일 수 있다. Global은 "은행 정책을 정할 때", Local은 "고객에게 거절 사유를 알려 줄 때" 쓴다.
+
+**Dependence Plot의 세로 퍼짐**: 같은 가로 값(예: 연체 1회)인데 점이 위아래로 퍼져 있으면, 그 변수의 효과가 **다른 변수에 따라** 달라진다는 뜻(상호작용)이다. 색으로 칠한 변수가 그 "다른 변수" 후보다.
+
+**주의 — SHAP은 인과가 아니다**: SHAP은 "모델이 이렇게 계산했다"를 설명한다. "소득을 올리면 실제로 연체가 줄어든다"는 인과 주장은 아니다. 이 데이터는 생성 규칙을 알기 때문에 모델 설명과 실제 규칙을 비교해 볼 수 있다([Global SHAP 해석](03_insight_report.md#global-shap-해석) 참고).
+
+### 원 논문에서: Lundberg & Lee (2017), Lundberg 외 (2020)
+
+> "Additive feature attribution methods have an explanation model that is a linear function of binary variables: g(z′) = φ₀ + Σᵢ₌₁ᴹ φᵢz′ᵢ" (Lundberg & Lee 2017, Section 2, Definition 1)
+
+설명을 **덧셈 하나**로 쓴다. z′ᵢ는 변수 i를 "안다(1) / 모른다(0)", φ₀는 아무것도 모를 때의 값(기준값 0.500), φᵢ는 변수 i의 기여다. [SHAP 덧셈 그림](#shap-기준값에서-출발해-변수-하나씩-기여를-더한다)의 막대 하나하나가 φᵢ다.
+
+> "The explanation model g(x′) matches the original model f(x) when x = hx(x′)." (Section 3, Property 1 (Local accuracy))
+
+모든 변수를 알 때의 설명 합은 **모델의 실제 출력과 같아야 한다**. 고객 #861의 0.500 + 0.149 = 0.649가 `predict_proba`와 같은 것이 이 성질이다. 나머지 두 성질은 **missingness**(없는 변수의 기여는 0)와 **consistency**(모델이 어떤 변수에 더 기대도록 바뀌면 그 변수의 기여는 줄지 않는다)다.
+
+> "Theorem 1 Only one possible explanation model g follows Definition 1 and satisfies Properties 1, 2, and 3" (Section 3)
+
+이 세 성질을 모두 지키는 덧셈 설명은 **하나뿐**이고, 그것이 게임 이론의 Shapley 값이다(변수를 넣는 모든 순서에 대해 그 변수가 더한 몫을 평균한 값, [공을 나누는 방법](#shap의-아이디어-공을-나누는-방법)의 상금 나누기).
+
+> "These are the Shapley values of a conditional expectation function of the original model" (Section 4), 여기서 fx(z′) = f(hx(z′)) = E[f(z) | z_S]
+
+"변수를 모른다"를 **그 변수에 대해 평균을 낸다**로 정의한다. 아는 변수 S만 고정하고 나머지는 평균한 예측값이 E[f(z) | z_S]다.
+
+> "Algorithm 1 finds E[f(x) | xS] by recursively following the decision path for x if the split feature is in S, and taking the weighted average of both branches if the split feature is not in S." (Lundberg 외 2020, Methods 10.1.1)
+
+나무에서 이 평균을 내는 방법이다. 아는 변수로 묻는 가지는 고객의 값대로 따라가고, **모르는 변수로 묻는 가지는 양쪽을 다 가서** 학습 때 각 가지로 간 고객 비율(cover)로 가중 평균한다. 이 과제는 `shap.TreeExplainer(model)`처럼 배경 데이터를 주지 않으므로 shap이 바로 이 방식(`tree_path_dependent`)을 쓴다.
+
+> "Letting T be the number of trees, D the maximum depth of any tree, and L the number of leaves, Tree SHAP has worst case complexity of O(TLD2). This represents an exponential complexity improvement over previous exact Shapley methods, which would have a complexity of O(TLM2M), where M is the number of input features." (Lundberg 외 2020, Methods 10.1)
+
+Shapley 값을 정의대로 구하면 변수 조합 2ᴹ개를 모두 돌아야 하지만, 나무 길을 따라가며 계산하면 변수 수 M이 지수로 들어가지 않는다. 이 과제에 넣으면 T = 200, L ≈ 102, D = 8, M = 6이라 TLD² ≈ 131만, TLM2ᴹ ≈ 783만으로 약 6배 차이다. 변수가 6개뿐이라 차이가 작지만, 변수가 30개면 M2ᴹ/D² ≈ 5억 배가 된다.
+
 ### SHAP 바로 앞의 방법: LIME (Ribeiro 외 2016)과 Kernel SHAP
 
 SHAP 논문이 하나로 묶은 6가지 방법 가운데 하나가 LIME이다. 이 과제에서 LIME을 실행하지는 않았지만(명세 밖 라이브러리), SHAP이 무엇을 고쳤는지 보려면 LIME이 어떻게 일하는지 먼저 알아야 한다. 고객 한 명을 설명할 때 LIME은 다음 순서로 계산한다.
@@ -263,22 +293,6 @@ SHAP 논문이 하나로 묶은 6가지 방법 가운데 하나가 LIME이다. �
 LIME은 "근처"의 가중치를 경험으로 정했고, 그래서 덧셈 검산(local accuracy) 같은 성질이 깨질 수 있다. SHAP은 같은 회귀 틀에서 가중치를 Shapley 값이 나오도록 정해 이 문제를 풀었다(Kernel SHAP). 이 과제의 Kernel SHAP이 interventional Tree SHAP과 최대 0.0015 차이로 거의 같았던 것이 이 연결이다([로그](../logs/framework_compare.log) [2]).
 
 이 과제의 고객 #861로 말하면, SHAP의 덧셈 검산(0.500 + 0.149 = 0.649)은 위 [SHAP 원 논문](#원-논문에서-lundberg--lee-2017-lundberg-외-2020)의 세 성질에서 나오는 것이고, LIME은 이 검산이 맞는다는 보장이 없다. Kernel SHAP과 Tree SHAP을 실제로 돌려 시간과 값을 비교한 결과는 [SHAP 계산 방법과 중요도 방법](05_frameworks.md#shap-계산-방법과-중요도-방법)에 있다.
-
-## SHAP 그림 읽기: Summary, Waterfall, Force, Dependence
-
-| 그림 | 범위 | 질문 | 읽는 법 | 이 저장소 |
-|---|---|---|---|---|
-| Summary Plot (beeswarm) | Global (전체) | 어떤 변수가 중요하고, 값이 크면 위험을 올리나 내리나? | 한 점 = 고객 한 명. 가로 = SHAP, 색 = 변수 값(빨강 큼, 파랑 작음). 위에 있을수록 중요 | [`figures/shap_summary.png`](../figures/shap_summary.png) |
-| Bar Plot | Global | 변수 순위만 | 평균 \|SHAP\| | [`figures/shap_importance_bar.png`](../figures/shap_importance_bar.png) |
-| Waterfall Plot | Local (한 명) | 이 고객은 왜 이 확률인가? | 아래 기준값 E[f(X)]에서 시작해 변수마다 막대만큼 더하고 빼서 맨 위 f(x)에 도착 | [`figures/shap_waterfall_reject.png`](../figures/shap_waterfall_reject.png) |
-| Force Plot | Local | 위와 같음 | 빨강(올림)과 파랑(내림) 화살표가 줄다리기해서 멈춘 곳이 예측 | [`figures/force_reject.html`](../figures/force_reject.html) |
-| Dependence Plot | 변수 하나 | 이 변수 값이 바뀌면 예측이 어떻게 바뀌나? | 가로 = 변수 값, 세로 = 그 변수의 SHAP. 색 = 함께 영향을 주는 다른 변수 | [`figures/shap_dependence_*.png`](../figures/) |
-
-**Global과 Local의 차이 (숫자 예시)**: 전체 고객에서 "연체 횟수"의 평균 |SHAP|이 1등이어도, 연체 0회이고 소득이 아주 낮은 고객 한 명에게는 "연소득"이 가장 큰 이유일 수 있다. Global은 "은행 정책을 정할 때", Local은 "고객에게 거절 사유를 알려 줄 때" 쓴다.
-
-**Dependence Plot의 세로 퍼짐**: 같은 가로 값(예: 연체 1회)인데 점이 위아래로 퍼져 있으면, 그 변수의 효과가 **다른 변수에 따라** 달라진다는 뜻(상호작용)이다. 색으로 칠한 변수가 그 "다른 변수" 후보다.
-
-**주의 — SHAP은 인과가 아니다**: SHAP은 "모델이 이렇게 계산했다"를 설명한다. "소득을 올리면 실제로 연체가 줄어든다"는 인과 주장은 아니다. 이 데이터는 생성 규칙을 알기 때문에 모델 설명과 실제 규칙을 비교해 볼 수 있다([Global SHAP 해석](03_insight_report.md#global-shap-해석) 참고).
 
 ## 모델 설명(XAI) 계보: 이 과제의 방법은 어디쯤인가
 

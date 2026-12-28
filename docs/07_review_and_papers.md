@@ -30,6 +30,7 @@
 | TreeExplainer를 쓰는 이유는? | 트리 모델에서 정확하고 빠름. Kernel은 근사·느림 | [공을 나누는 방법](02_classifier_and_shap.md#shap의-아이디어-공을-나누는-방법) |
 | 나이, 소비 점수의 SHAP이 왜 0 근처인가? | 생성 규칙에서 연체와 무관한 변수라 모델이 거의 안 씀 | [Global SHAP 해석](03_insight_report.md#global-shap-해석) |
 | credit_score를 왜 뺐나? | 타겟을 만든 값이라 순환 설명이 됨 | [분류 모델 고르기](02_classifier_and_shap.md#분류-모델-고르기-왜-random-forest인가) |
+| 마케팅 효율이 가장 높을 군집은? | 저부채 안정층. 고객이 가장 많고(33.7%) 거절 비율(테스트 6.8%)과 실제 연체율(2.9%)이 가장 낮다. 반응률 자료가 없어 가설이다 | [실행 제언](../README.md#실행-제언) |
 
 ## 직접 해 보는 순서
 

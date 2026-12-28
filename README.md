@@ -187,7 +187,7 @@ K별 비교, 군집별 평균 표, 페르소나 3줄 정의는 [인사이트 리
 | 변수 | 읽은 것 | 업무에서의 뜻 |
 |---|---|---|
 | 6개월 연체 횟수 | 0회 → 1회에서 평균 SHAP이 −0.184 → +0.066으로 25%p 뛴다. 2회가 넘으면 더 오르는 폭이 작다 | 첫 연체가 가장 중요한 경고다. 2회가 되기 전에 안내한다 |
-| 연소득 ([그림](figures/shap_dependence_annual_income.png)) | 3,000\~4,000만원 근처에서 0을 지난다. 6,000만원을 넘으면 내려가는 폭이 크게 줄어든다 | 소득 증빙의 효과는 3,000\~5,000만원 구간에서 가장 크다 |
+| 연소득 ([그림](figures/shap_dependence_annual_income.png)) | 3,000\~4,000만원 근처에서 0을 지난다. 6,000만원을 넘으면 내려가는 폭이 크게 줄어든다 | 모델의 판단이 가장 크게 바뀌는 곳은 2,000만원대에서 3,000만원대로 넘어갈 때다(평균 SHAP 차이 약 20%p). 모델이 소득을 쓰는 방식일 뿐, 소득 증빙을 내면 실제 연체가 그만큼 준다는 뜻은 아니다 |
 | 부채 비율 ([그림](figures/shap_dependence_debt_ratio.png)) | 0.6을 넘으면 위험을 올리는 쪽으로 돌아선다 | 고부채 군집(평균 0.68)이 바로 이 경계 위에 있다 |
 
 구간별 숫자와 상호작용은 [Dependence Plot 인사이트](docs/03_insight_report.md#dependence-plot-인사이트)에 있다.
@@ -226,6 +226,8 @@ Force Plot은 [거절](figures/force_reject.html)과 [승인](figures/force_appr
 | **저부채 안정층** (33.7%) | "우수 고객 전용 혜택" | 프리미엄 카드, 대출 한도 상향 제안, 장기 거래 우대 금리 | 실제 연체율 2.9%, 부채 SHAP −0.157 |
 | 전체: **연체 1회 고객** | "첫 연체 직후 안내" | 연체 1회 발생 즉시 알림·상담 (2회가 되기 전에) | 0회 → 1회에서 SHAP이 25%p 뜀 |
 | 전체: **거절 고객** | 거절 사유 상위 3개를 숫자로 안내 | [`src/app.py`](src/app.py)의 문장 생성(Waterfall 상위 3개)을 심사 화면에 붙임 | 규제 대응: 개별 거절 사유 설명 |
+
+**마케팅 효율이 가장 높을 것으로 보는 군집은 저부채 안정층이다.** 고객이 가장 많고(33.7%), 테스트 고객의 거절 비율이 6.8%로 가장 낮아 신청이 승인으로 이어지기 쉽고, 실제 연체율도 2.9%로 가장 낮아 손실 위험이 작다. 소비 점수도 54.3으로 가장 높다. 다만 이 데이터에는 광고 반응률과 고객당 수익이 없으므로 가설이다. 일부 고객에게 먼저 보내 반응률을 확인해야 한다.
 
 **리스크 관리 원칙**: 나이·소비 점수·카드 수는 판정에서 몫이 합쳐 3.2%뿐이고(SHAP 비중) 생성 규칙에도 없어서 심사 사유로 말하지 않는다. 거절 사유는 행동으로 바꿀 수 있는 세 변수(소득 증빙, 연체 기록, 부채 비율)로만 안내한다.
 
@@ -301,9 +303,16 @@ codyssey_A5-2/
 ├── logs/                         # 실행 로그 ("(직접 계산)"이라고 적은 것을 뺀 문서 숫자의 출처)
 ├── docs/                         # 공부용 문서 01_*.md ~ 07_*.md, 발표 슬라이드 presentation.html
 ├── artifacts/                    # (git 제외) clustering.joblib, model.joblib
+├── setup.sh            # 준비 스크립트 (source ./setup.sh)
 ├── pyproject.toml, uv.lock, .python-version, requirements.txt
 └── README.md                     # 과정, 분석 결론, 실행 제언
 ```
+
+**이 순서로 나눈 이유**: 거리를 재는 K-Means에는 스케일링이 먼저 필요하고, SHAP은 학습이 끝난 모델이 있어야 계산할 수 있으며, 대표 고객을 고르려면 군집이 먼저 있어야 한다.
+
+**함수 분리**: 군집화는 `k_search` → `fit_final` → `profile_clusters` → `plot_pca`, 분류와 설명은 `train_model` → `evaluate` → `global_summary` → `explain_case` → `dependence`다. `explain_case`는 고객만 바꿔 거절, 승인, 군집 대표 4명에 같이 쓴다. 데이터 읽기, 로그, 그림 저장은 `src/common.py`에 모아 여러 스크립트가 함께 쓴다.
+
+**가독성**: 로그에 [1], [2]처럼 단계 번호를 붙이고, 문서에서는 그림 바로 아래에 해석을 적었다.
 
 명세는 노트북 또는 스크립트를 허용한다. 이전 과제들과 같이 스크립트로 만들어 `uv run` 한 줄로 처음부터 재현되게 했다. 맨 위 폴더에는 코드 없이 문서·결과·설정만 두고, 코드는 `src/`에 모았다.
 
@@ -311,20 +320,32 @@ codyssey_A5-2/
 
 Python 3.10 이상이 필요하다. 실행 확인은 Python 3.12에서 했다.
 
+**한 번에 준비하기 (Mac의 zsh·bash)**: 저장소 맨 위 폴더에서 실행한다.
+
 ```bash
-pip install -r requirements.txt
+source ./setup.sh
 ```
 
-[uv](https://docs.astral.sh/uv/)를 쓰면 가상 환경 생성과 설치를 한 번에 한다(`pyproject.toml`, `uv.lock`, `.python-version` 사용).
+[setup.sh](setup.sh)는 [CabinMacSetupFile](https://github.com/Rara-rookie/CabinMacSetupFile)을 `~/.cache/codyssey`에 클론하고, 그 안의 `uv.sh`로 [uv](https://docs.astral.sh/uv/)를 활성화한 뒤 `uv sync --locked`로 라이브러리를 설치한다. uv가 없으면 관리자 권한 없이 `~/.local/bin`에 설치한다. Python은 `.python-version`에 적힌 버전을 uv가 받는다. 터미널 설정을 바꾸므로 `bash`가 아니라 `source`로 실행한다. 준비가 끝나면 이 문서의 `uv run ...` 명령을 그대로 쓴다. 새 터미널을 열어 `uv`를 찾지 못하면 같은 명령을 다시 실행한다.
+
+`uv.sh`는 Python 3.12와 그 pip도 준비하고, 현재 터미널에 바탕 화면으로 가는 별칭 `d`를 만든다. 잠시 꺼 둔 `python`·`pip` 별칭은 `source ./setup.sh off`로 되돌린다.
+
+pip을 쓰면 가상 환경을 먼저 만든다.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+```
+
+uv가 이미 있으면 아래 명령만으로 가상 환경 생성과 설치를 한 번에 한다(`pyproject.toml`, `uv.lock`, `.python-version` 사용).
 
 ```bash
 uv sync
 ```
 
-**Ubuntu 24.04 LTS (OrbStack 등 리눅스)**: 시스템 패키지와 uv를 먼저 설치하고 `uv sync --locked`를 쓴다. `fonts-nanum`은 그림의 한글(NanumGothic), `libgl1`·`libglib2.0-0t64`는 OpenCV, `libgomp1`은 병렬 계산용이다. 대시보드는 `uv run streamlit run src/app.py` 후 Mac 브라우저에서 `http://localhost:8501`을 연다.
+**Ubuntu 24.04 LTS (OrbStack 등 리눅스)**: 시스템 패키지와 uv를 먼저 설치하고 `uv sync --locked`를 쓴다. `fonts-nanum`은 그림의 한글(NanumGothic), `libgomp1`은 병렬 계산용이다. 대시보드는 `uv run streamlit run src/app.py` 후 Mac 브라우저에서 `http://localhost:8501`을 연다.
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git curl ca-certificates fontconfig fonts-nanum libgl1 libglib2.0-0t64 libgomp1
+sudo apt-get update && sudo apt-get install -y git curl ca-certificates fontconfig fonts-nanum libgomp1
 ```
 
 ```bash
