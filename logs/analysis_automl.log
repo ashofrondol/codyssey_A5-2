@@ -1,0 +1,57 @@
+[1] 트리 모델 자동 탐색 (RandomizedSearchCV, 모델마다 설정 15개, 5-fold CV AUC, 학습 고객에서만)
+  Gradient Boosting        CV 0.9520 ± 0.0089 | 테스트 0.9466 | {'learning_rate': 0.064, 'max_depth': 1, 'n_estimators': 268, 'subsample': 0.806}
+  Extra Trees              CV 0.9517 ± 0.0073 | 테스트 0.9460 | {'max_depth': None, 'max_features': 0.56, 'min_samples_leaf': 18, 'n_estimators': 231}
+  Hist Gradient Boosting   CV 0.9507 ± 0.0081 | 테스트 0.9460 | {'l2_regularization': 0.011, 'learning_rate': 0.12, 'max_iter': 51, 'max_leaf_nodes': 8}
+  Random Forest            CV 0.9488 ± 0.0067 | 테스트 0.9428 | {'max_depth': None, 'max_features': 0.56, 'min_samples_leaf': 18, 'n_estimators': 231}
+  Decision Tree            CV 0.9365 ± 0.0092 | 테스트 0.9263 | {'max_depth': 6, 'min_samples_leaf': 33}
+  본 분석의 Random Forest  CV 0.9478 (GridSearchCV로 고른 설정) | 테스트 0.9422
+  CV로 고르면: Gradient Boosting. 테스트 점수는 보고용이고 고르는 데 쓰지 않는다.
+  같은 fold끼리의 차이 (Gradient Boosting - 본 분석): +0.0047, +0.0021, +0.0056, +0.0075, +0.0013 | 평균 +0.0042
+
+[2] 모델이 바뀌어도 SHAP 설명이 같은가 (테스트 2,000명)
+  확률로 설명하는 모델과 로그 오즈로 설명하는 모델(부스팅)이 섞여 있어, 크기 대신 비중과 순위로 비교한다.
+                           나이  연소득(만원)  소비 점수  부채 비율  신용카드 수  6개월 연체 횟수  거절 고객의 첫째 이유가 같은 비율  첫째·둘째 이유 묶음이 같은 비율
+  본 분석의 Random Forest     1.0     45.2    1.5   22.1     0.7       29.5                100.0               100.0
+  Random Forest           0.7     46.7    1.1   21.6     0.4       29.5                 98.9                95.4
+  Extra Trees             0.7     43.0    1.0   22.2     0.8       32.2                 96.6                93.8
+  Gradient Boosting       0.0     42.7    0.0   26.0     0.4       30.9                 90.2                85.2
+  Hist Gradient Boosting  0.6     45.0    1.6   23.5     0.5       28.8                 90.0                83.3
+  Decision Tree           0.5     48.1    1.1   21.8     0.0       28.5                 91.1                86.3
+  거절 고객: 본 분석 모델의 확률이 0.5 이상인 438명. 이유 = 연체 확률을 가장 크게 올린 변수.
+
+[3] 군집 자동 탐색: 스케일러 3 × 알고리즘 3 × K 2~8 = 63개
+  학습은 전체 고객, 지표는 표본 3,000명. 정답이 없으므로 내부 지표로만 채점한다.
+  지표마다 1등이 다른가:
+    Silhouette(자기 공간)      -> MinMax + Gaussian Mixture, K=2 (0.178, 가장 작은 군집 45.0%)
+    Silhouette(같은 공간)      -> Standard + K-Means, K=2 (0.138, 가장 작은 군집 39.3%)
+    Calinski-Harabasz      -> Standard + K-Means, K=2 (444.353, 가장 작은 군집 39.3%)
+    Davies-Bouldin         -> Standard + K-Means, K=8 (1.579, 가장 작은 군집 9.4%)
+    안정성(ARI)               -> Robust + Gaussian Mixture, K=2 (1.000, 가장 작은 군집 39.3%)
+  네 지표(자기 공간 제외)의 평균 순위 상위 5개:
+         스케일러              알고리즘  K  Silhouette(자기 공간)  Silhouette(같은 공간)  Calinski-Harabasz  Davies-Bouldin  안정성(ARI)  가장 작은 군집 %   평균 순위
+  0    Robust  Gaussian Mixture  2              0.169              0.138            444.353           2.479     1.000       39.31  14.625
+  1    Robust           K-Means  4              0.144              0.124            383.260           2.011     0.682        9.60  16.000
+  2  Standard           K-Means  6              0.132              0.132            364.135           1.678     0.457        9.62  16.750
+  3  Standard           K-Means  5              0.133              0.133            377.536           1.791     0.380        9.63  19.500
+  4  Standard           K-Means  7              0.131              0.131            350.827           1.615     0.427        9.43  19.500
+  본 분석의 선택(Standard + K-Means, K=4)은 63개 중 13위:
+          스케일러     알고리즘  K  Silhouette(자기 공간)  Silhouette(같은 공간)  Calinski-Harabasz  Davies-Bouldin  안정성(ARI)  가장 작은 군집 %  평균 순위
+  12  Standard  K-Means  4              0.127              0.127            391.297           1.958     0.321        9.63   23.0
+  스케일러별 Silhouette 최고(자기 공간): {'MinMax': 0.178, 'Robust': 0.169, 'Standard': 0.138}
+  -> 스케일러를 바꾸면 거리의 뜻이 바뀐다. 자기 공간의 Silhouette끼리 비교하면 '더 잘 나눈 것'이 아니라
+     '점수가 잘 나오는 자'를 고르게 된다. 그래서 순위는 모두 같은 공간(StandardScaler)에서 다시 잰 값으로 매겼다.
+
+  평균 순위 1등(Robust + Gaussian Mixture, K=2)의 군집별 6개월 연체 횟수 분포:
+  연체 횟수     0     1    2    3   4
+  군집                             
+  0      6069     0    0    0   0
+  1         0  2968  813  134  16
+
+[4] 변수끼리의 관계를 섞어 없앤 데이터와 비교 (20번, Silhouette, StandardScaler 공간)
+  본 분석: K-Means, K=4: 실제 0.1270 | 섞은 데이터 0.1265 (0.1170 ~ 0.1314)
+  자동 1등(Standard): K-Means, K=6: 실제 0.1325 | 섞은 데이터 0.1314 (0.1278 ~ 0.1351)
+  Silhouette 1등: K-Means, K=2: 실제 0.1381 | 섞은 데이터 0.1353 (0.1253 ~ 0.1422)
+  그림 저장: figures/automl_shap_agreement.png
+  그림 저장: figures/automl_cluster_scores.png
+
+완료 (240초)
