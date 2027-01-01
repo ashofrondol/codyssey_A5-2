@@ -35,9 +35,9 @@
 
 | 단계 | 질문 | 방법 | 결과물 |
 |---|---|---|---|
-| 1. 군집화 | 우리 고객은 **누구인가**? | StandardScaler → K-Means → PCA 2차원 시각화 | [`src/analysis_clustering.py`](src/analysis_clustering.py), 군집별 페르소나 |
-| 2. 분류 | 대출을 **줄까 말까**? | Random Forest (class_weight, GridSearchCV) | [`src/analysis_shap.py`](src/analysis_shap.py) 앞부분, 연체 예측 모델 |
-| 3. 설명 | **왜** 그렇게 판정했나? | SHAP TreeExplainer: Summary, Waterfall/Force, Dependence | [`src/analysis_shap.py`](src/analysis_shap.py) 뒷부분, `figures/shap_*.png` |
+| 1. 군집화 | 우리 고객은 **누구인가**? | StandardScaler → K-Means → PCA 2차원 시각화 | [`src/steps/analysis_clustering.py`](src/steps/analysis_clustering.py), 군집별 페르소나 |
+| 2. 분류 | 대출을 **줄까 말까**? | Random Forest (class_weight, GridSearchCV) | [`src/steps/analysis_shap.py`](src/steps/analysis_shap.py) 앞부분, 연체 예측 모델 |
+| 3. 설명 | **왜** 그렇게 판정했나? | SHAP TreeExplainer: Summary, Waterfall/Force, Dependence | [`src/steps/analysis_shap.py`](src/steps/analysis_shap.py) 뒷부분, `figures/shap_*.png` |
 | 연결 | 페르소나마다 판정 이유는? | 군집 중심에 가장 가까운 고객을 대표로 골라 Local SHAP | [페르소나와 SHAP 잇기](docs/03_insight_report.md#페르소나와-shap-잇기) |
 
 명세가 이미 정한 것과 직접 정해야 하는 것을 먼저 나눴다. 가운데 칸은 지키면 되고, 오른쪽 칸은 근거가 필요하다.
@@ -233,7 +233,7 @@ Force Plot은 [거절](figures/force_reject.html)과 [승인](figures/force_appr
 
 ## 한계
 
-- **군집 구조가 약하다.** Silhouette이 0.13이고 PCA 두 축이 34.6%다. 생성 코드가 변수 6개를 서로 독립으로 만들어 원래 뭉친 무리가 없다. 군집은 자연스러운 무리가 아니라 고객 공간을 나눈 구역으로 읽는다.
+- **군집 구조가 약하다.** Silhouette이 0.13이고 PCA 두 축이 34.6%다. 생성 코드가 변수 6개를 서로 독립으로 만들어 원래 뭉친 무리가 없다. 군집은 자연스러운 무리가 아니라 고객 공간을 나눈 구역으로 읽는다. 변수끼리의 관계를 섞어 없앤 데이터도 Silhouette이 같았다([추가 수행: AutoML](docs/08_automl.md#4-지표가-고른-군집을-믿어도-되나)).
 - **확률이 부풀려져 있다.** `class_weight="balanced"` 때문에 실제 연체율은 12%인데 거절 비율은 21.9%다. 확률 값보다 위험 순위로 읽어야 하고, 실제로 쓰려면 확률 보정이 필요하다.
 - **SHAP은 인과가 아니다.** 모델이 어떻게 계산했는지를 말할 뿐, "소득을 올리면 연체가 준다"를 증명하지 않는다.
 - **가상 데이터다.** 실제 고객 데이터는 변수가 서로 얽혀 있어 해석이 더 복잡해진다.
@@ -253,6 +253,7 @@ Force Plot은 [거절](figures/force_reject.html)과 [승인](figures/force_appr
 | [5. 실제 프레임워크와 비교](docs/05_frameworks.md) | 직접 만든 K-Means와 scikit-learn, SHAP 계산 방법, Random Forest와 부스팅 |
 | [6. 명세 대조](docs/06_spec.md) | 명세 기준별 결과, 기능 요구 사항 체크, 모호한 문구를 어떻게 읽었나 |
 | [7. 복습과 참고 자료](docs/07_review_and_papers.md) | 복습 질문과 짧은 답, 직접 해 보는 순서, 논문 목록과 원문 확인 표 |
+| [8. 추가 수행: AutoML](docs/08_automl.md) | 모델을 자동으로 바꿔도 설명이 유지되는지, 군집 지표가 고른 답을 믿어도 되는지 |
 
 ## 요구 사항별 위치
 
@@ -261,11 +262,11 @@ Force Plot은 [거절](figures/force_reject.html)과 [승인](figures/force_appr
 | 요구 사항 (명세) | 확인할 곳 |
 |---|---|
 | `finance_data.csv`를 그대로 사용, 타겟 제외 | [`src/data_gen.py`](src/data_gen.py), [`logs/analysis_clustering.log`](logs/analysis_clustering.log) [1], [데이터 준비](docs/03_insight_report.md#데이터-준비) |
-| K-Means 전 스케일링 | `src/analysis_clustering.py`의 `StandardScaler`, 로그 [1] |
+| K-Means 전 스케일링 | `src/steps/analysis_clustering.py`의 `StandardScaler`, 로그 [1] |
 | Elbow + Silhouette로 K 선정 | [`figures/cluster_k_selection.png`](figures/cluster_k_selection.png), [최적 K 선정](docs/03_insight_report.md#최적-k-선정) |
 | PCA 2차원 산점도 + Explained Variance | [`figures/cluster_pca_scatter.png`](figures/cluster_pca_scatter.png), [`figures/pca_explained_variance.png`](figures/pca_explained_variance.png) |
 | 군집 특징과 페르소나 | [군집 요약](docs/03_insight_report.md#군집-요약), [페르소나 정의](docs/03_insight_report.md#페르소나-정의), [`figures/cluster_profile_heatmap.png`](figures/cluster_profile_heatmap.png) |
-| Tree 모델 + TreeExplainer | `src/analysis_shap.py`의 `train_model()`, `shap.TreeExplainer` |
+| Tree 모델 + TreeExplainer | `src/steps/analysis_shap.py`의 `train_model()`, `shap.TreeExplainer` |
 | Summary Plot PNG | [`figures/shap_summary.png`](figures/shap_summary.png), [Global SHAP 해석](docs/03_insight_report.md#global-shap-해석) |
 | Local 승인/거절 Waterfall·Force | [`figures/shap_waterfall_reject.png`](figures/shap_waterfall_reject.png), [`figures/shap_waterfall_approve.png`](figures/shap_waterfall_approve.png), [`figures/force_reject.html`](figures/force_reject.html), [Local 사례 2건](docs/03_insight_report.md#local-사례-2건) |
 | Dependence Plot PNG + 인사이트 2문장 이상 | `figures/shap_dependence_*.png` 3장, [Dependence Plot 인사이트](docs/03_insight_report.md#dependence-plot-인사이트) |
@@ -275,7 +276,7 @@ Force Plot은 [거절](figures/force_reject.html)과 [승인](figures/force_appr
 | (과제 목표) 거리 기반 군집 원리 | [거리와 스케일링](docs/01_clustering.md#거리와-스케일링), [K-Means 따라가기](docs/01_clustering.md#k-means를-작은-숫자로-따라가기) |
 | (과제 목표) PC와 원래 변수의 차이 | [군집 요약](docs/03_insight_report.md#군집-요약)의 PCA 그림 읽기, [`figures/pca_loadings.png`](figures/pca_loadings.png), [PCA 쉽게 읽기](docs/01_clustering.md#pca를-쉽게-읽기-주성분-loading-설명된-분산) |
 | (추가 분석) Feature Importance와 SHAP의 차이 | [트리 기본 중요도와 SHAP 비교](docs/03_insight_report.md#트리-기본-중요도와-shap-비교), [`figures/importance_compare.png`](figures/importance_compare.png), 로그 [9] |
-| (추가 분석) 분포 변화 시 운영 대응 | [운영 모니터링과 재학습](docs/04_operations_and_bonus.md#운영-모니터링과-재학습), [`src/monitoring.py`](src/monitoring.py), [`logs/monitoring.log`](logs/monitoring.log) |
+| (추가 분석) 분포 변화 시 운영 대응 | [운영 모니터링과 재학습](docs/04_operations_and_bonus.md#운영-모니터링과-재학습), [`src/steps/monitoring.py`](src/steps/monitoring.py), [`logs/monitoring.log`](logs/monitoring.log) |
 | (과제 목표) Global과 Local의 차이 | [SHAP 그림 읽기](docs/02_classifier_and_shap.md#shap-그림-읽기-summary-waterfall-force-dependence) |
 | (과제 목표) 비기술자 전달 | [Local 사례 2건](docs/03_insight_report.md#local-사례-2건)의 "고객에게 하는 설명", [비기술자에게 전하기](docs/03_insight_report.md#결과를-비기술자에게-전하기) |
 | (보너스) 대시보드, 알고리즘 비교 | [보너스 과제](docs/04_operations_and_bonus.md#보너스-과제) |
@@ -284,28 +285,31 @@ Force Plot은 [거절](figures/force_reject.html)과 [승인](figures/force_appr
 
 ```
 codyssey_A5-2/
-├── src/                              # 코드 (모든 명령은 저장소 맨 위에서 `uv run python src/...`)
-│   ├── data_gen.py                   # 명세 코드 그대로: 실행한 폴더(맨 위)에 finance_data.csv 생성
-│   ├── common.py                     # 공통 설정: 경로(ROOT = 저장소 맨 위), 변수 목록, 한글 이름, 글꼴, 로그, 그림 저장
-│   ├── analysis_clustering.py        # 1단계: 스케일링 → K 선정 → K-Means → PCA → 페르소나
-│   ├── analysis_shap.py              # 2·3단계: Random Forest → SHAP Global/Local/Dependence → 군집 연결
-│   ├── monitoring.py                 # 운영: 드리프트 시나리오, PSI 경보, 재학습 효과
-│   ├── architecture.py               # 모델 구조와 동작 원리 그림 (실제 데이터·모델)
-│   ├── shap_bruteforce.py            # SHAP을 정의대로 직접 계산해 TreeExplainer와 비교
-│   ├── framework_compare.py          # 직접 구현 K-Means, SHAP 계산 방법, 다른 나무 모델과 비교
-│   ├── simple_kmeans.py              # NumPy로 직접 만든 K-Means (비교·그림용)
-│   ├── analysis_cluster_compare.py   # 보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
-│   ├── app.py                        # 보너스 1: Streamlit 대시보드
-│   ├── check_app.py                  # app.py 자동 점검 (Streamlit AppTest)
-│   └── xai_lineage.py                # 모델 설명(XAI) 계보 그림
-├── finance_data.csv                  # (git 제외) src/data_gen.py가 만든 데이터
-├── figures/                      # 그림 PNG + Force Plot HTML
-├── logs/                         # 실행 로그 ("(직접 계산)"이라고 적은 것을 뺀 문서 숫자의 출처)
-├── docs/                         # 공부용 문서 01_*.md ~ 07_*.md, 발표 슬라이드 presentation.html
-├── artifacts/                    # (git 제외) clustering.joblib, model.joblib
-├── setup.sh            # 준비 스크립트 (source ./setup.sh)
+├── src/                                # 코드 (모든 명령은 저장소 맨 위에서 `uv run python src/...`)
+│   ├── data_gen.py                     # 명세 코드 그대로: 실행한 폴더(맨 위)에 finance_data.csv 생성
+│   ├── common.py                       # 공통 설정: 경로(ROOT = 저장소 맨 위), 변수 목록, 한글 이름, 글꼴, 로그, 그림 저장
+│   ├── app.py                          # 보너스 1: Streamlit 대시보드
+│   ├── steps/                          # 필수 분석과 운영 시뮬레이션 (이 순서로 실행)
+│   │   ├── analysis_clustering.py      #   1단계: 스케일링 → K 선정 → K-Means → PCA → 페르소나
+│   │   ├── analysis_shap.py            #   2·3단계: Random Forest → SHAP Global/Local/Dependence → 군집 연결
+│   │   └── monitoring.py               #   운영: 드리프트 시나리오, PSI 경보, 재학습 효과
+│   └── experiments/                    # 필수 과정 밖: 보너스 2, 비교 실험, 설명 그림, 점검
+│       ├── analysis_cluster_compare.py #   보너스 2: Hierarchical(Ward), DBSCAN vs K-Means
+│       ├── analysis_automl.py          #   추가 수행: AutoML 방식의 모델·군집 자동 탐색
+│       ├── framework_compare.py        #   직접 구현 K-Means, SHAP 계산 방법, 다른 나무 모델과 비교
+│       ├── simple_kmeans.py            #   NumPy로 직접 만든 K-Means (비교·그림용)
+│       ├── shap_bruteforce.py          #   SHAP을 정의대로 직접 계산해 TreeExplainer와 비교
+│       ├── architecture.py             #   모델 구조와 동작 원리 그림 (실제 데이터·모델)
+│       ├── xai_lineage.py              #   모델 설명(XAI) 계보 그림
+│       └── check_app.py                #   app.py 자동 점검 (Streamlit AppTest)
+├── finance_data.csv                    # (git 제외) src/data_gen.py가 만든 데이터
+├── figures/                            # 그림 PNG + Force Plot HTML
+├── logs/                               # 실행 로그 ("(직접 계산)"이라고 적은 것을 뺀 문서 숫자의 출처)
+├── docs/                               # 공부용 문서 01_*.md ~ 08_*.md, 발표 슬라이드 presentation.html
+├── artifacts/                          # (git 제외) clustering.joblib, model.joblib
+├── setup.sh                            # 준비 스크립트 (source ./setup.sh)
 ├── pyproject.toml, uv.lock, .python-version, requirements.txt
-└── README.md                     # 과정, 분석 결론, 실행 제언
+└── README.md                           # 과정, 분석 결론, 실행 제언
 ```
 
 **이 순서로 나눈 이유**: 거리를 재는 K-Means에는 스케일링이 먼저 필요하고, SHAP은 학습이 끝난 모델이 있어야 계산할 수 있으며, 대표 고객을 고르려면 군집이 먼저 있어야 한다.
@@ -382,16 +386,17 @@ XGBoost, LightGBM 같은 외부 모델링 라이브러리는 설치하지도 실
 | 순서 | 명령 | 하는 일 | 결과 |
 |---|---|---|---|
 | 1 | `uv run python src/data_gen.py` | 명세 코드로 `finance_data.csv` 생성 (10,000행) | `finance_data.csv` |
-| 2 | `uv run python src/analysis_clustering.py` | 스케일링, K 탐색(2\~10), K-Means, PCA, 페르소나 | `logs/analysis_clustering.log`, `figures/cluster_*.png`, `figures/pca_*.png`, `artifacts/clustering.joblib` |
-| 3 | `uv run python src/analysis_shap.py` | Random Forest 학습, SHAP Global·Local·Dependence, 중요도 3종 비교 | `logs/analysis_shap.log`, `figures/shap_*.png`, `figures/force_*`, `figures/importance_compare.png`, `artifacts/model.joblib` |
-| 4 | `uv run python src/monitoring.py` | 드리프트 시나리오 4개로 운영 경보와 재학습 효과 시험 (약 1분) | `logs/monitoring.log`, `figures/monitoring_*.png` |
-| 5 | `uv run python src/architecture.py` | 모델 구조·동작 원리 그림 6장 (약 20초) | `logs/architecture.log`, `figures/arch_*.png` |
-| 6 | `uv run python src/shap_bruteforce.py` | SHAP 값을 정의대로 직접 계산(64개 묶음 × 나무 200그루)해 TreeExplainer와 비교 (약 10초) | `logs/shap_bruteforce.log` |
-| 7 | `uv run python src/framework_compare.py` | 직접 구현·다른 계산 방법·Boosting과 비교 (약 30초) | `logs/framework_compare.log`, `figures/framework_compare.png` |
-| 8 | `uv run python src/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
+| 2 | `uv run python src/steps/analysis_clustering.py` | 스케일링, K 탐색(2\~10), K-Means, PCA, 페르소나 | `logs/analysis_clustering.log`, `figures/cluster_*.png`, `figures/pca_*.png`, `artifacts/clustering.joblib` |
+| 3 | `uv run python src/steps/analysis_shap.py` | Random Forest 학습, SHAP Global·Local·Dependence, 중요도 3종 비교 | `logs/analysis_shap.log`, `figures/shap_*.png`, `figures/force_*`, `figures/importance_compare.png`, `artifacts/model.joblib` |
+| 4 | `uv run python src/steps/monitoring.py` | 드리프트 시나리오 4개로 운영 경보와 재학습 효과 시험 (약 1분) | `logs/monitoring.log`, `figures/monitoring_*.png` |
+| 5 | `uv run python src/experiments/architecture.py` | 모델 구조·동작 원리 그림 6장 (약 20초) | `logs/architecture.log`, `figures/arch_*.png` |
+| 6 | `uv run python src/experiments/shap_bruteforce.py` | SHAP 값을 정의대로 직접 계산(64개 묶음 × 나무 200그루)해 TreeExplainer와 비교 (약 10초) | `logs/shap_bruteforce.log` |
+| 7 | `uv run python src/experiments/framework_compare.py` | 직접 구현·다른 계산 방법·Boosting과 비교 (약 30초) | `logs/framework_compare.log`, `figures/framework_compare.png` |
+| 8 | `uv run python src/experiments/analysis_cluster_compare.py` | (보너스 2) Hierarchical, DBSCAN 비교 | `logs/analysis_cluster_compare.log`, `figures/compare_*.png` |
 | 9 | `uv run streamlit run src/app.py` | (보너스 1) 대시보드. 브라우저에서 `http://localhost:8501` | 화면 |
-| 10 | `uv run python src/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
-| 11 | `uv run python src/xai_lineage.py` | 모델 설명(XAI) 계보 그림 (데이터·모델 없이 바로 실행) | `figures/xai_lineage.png` |
+| 10 | `uv run python src/experiments/check_app.py` | 브라우저 없이 `src/app.py`를 3가지 입력으로 실행해 점검 | `logs/check_app.log` |
+| 11 | `uv run python src/experiments/xai_lineage.py` | 모델 설명(XAI) 계보 그림 (데이터·모델 없이 바로 실행) | `figures/xai_lineage.png` |
+| 12 | `uv run python src/experiments/analysis_automl.py` | (추가 수행) 모델·군집 자동 탐색, 설명이 유지되는지 확인 (약 2분) | `logs/analysis_automl.log`, `figures/automl_*.png` |
 
 1단계의 출력은 `logs/data_gen.log`로 저장하려면 `uv run python src/data_gen.py | tee logs/data_gen.log`로 실행한다. 2단계는 K마다 시작점(seed)을 5번 바꿔 Silhouette을 다시 재는 안정성 확인 때문에 가장 오래 걸린다(CPU가 한가하면 1\~2분, 바쁘면 10분 이상). 3단계는 GridSearchCV(12조합 × 5겹) 때문에 1\~2분 걸린다.
 

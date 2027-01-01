@@ -2,7 +2,7 @@
 
 핵심 질문에 짧게 답하며 이해를 확인하고, 직접 실행해 볼 순서와 각 방법의 원 논문을 찾을 수 있다.
 
-[← 이전: 명세 대조](06_spec.md) · [README](../README.md)
+[← 이전: 명세 대조](06_spec.md) · [README](../README.md) · [다음: 추가 수행 AutoML →](08_automl.md)
 
 ## 목차
 
@@ -35,14 +35,14 @@
 ## 직접 해 보는 순서
 
 1. `uv run python src/data_gen.py` → `finance_data.csv`를 열어 행 몇 개를 직접 본다.
-2. `uv run python src/analysis_clustering.py` → 로그의 [2]\~[5]를 읽으며 [K 고르기](01_clustering.md#k-고르기-elbow와-silhouette)와 [페르소나를 만드는 방법](03_insight_report.md#페르소나를-만드는-방법)을 다시 본다.
+2. `uv run python src/steps/analysis_clustering.py` → 로그의 [2]\~[5]를 읽으며 [K 고르기](01_clustering.md#k-고르기-elbow와-silhouette)와 [페르소나를 만드는 방법](03_insight_report.md#페르소나를-만드는-방법)을 다시 본다.
 3. `figures/cluster_pca_scatter.png`와 `figures/pca_loadings.png`를 나란히 놓고 [PCA 쉽게 읽기](01_clustering.md#pca를-쉽게-읽기-주성분-loading-설명된-분산)의 "주의"를 확인한다.
-4. `uv run python src/analysis_shap.py` → 로그의 "덧셈 검산"을 손으로 한 번 따라 계산해 본다(거절 케이스 기준값 + SHAP 6개).
+4. `uv run python src/steps/analysis_shap.py` → 로그의 "덧셈 검산"을 손으로 한 번 따라 계산해 본다(거절 케이스 기준값 + SHAP 6개).
 5. `uv run streamlit run src/app.py`에서 연체 횟수를 0 → 1 → 2로 올리며 Waterfall이 어떻게 바뀌는지 본다. Dependence Plot의 계단과 비교한다.
-6. `uv run python src/analysis_cluster_compare.py` → K-Means와 Ward가 같은 고위험군을 찾는지 본다.
-7. `uv run python src/monitoring.py` → 로그 [2]에서 시나리오 C가 왜 경보 없이 지나가는지 [드리프트와 PSI](04_operations_and_bonus.md#드리프트와-psi)와 함께 본다.
-8. `uv run python src/architecture.py` → `figures/arch_*.png` 6장으로 각 모델이 안에서 하는 일을 숫자와 함께 본다.
-9. `uv run python src/framework_compare.py` → 직접 만든 K-Means가 sklearn과 얼마나 같은지, SHAP 계산 방법마다 값이 어떻게 다른지 본다.
+6. `uv run python src/experiments/analysis_cluster_compare.py` → K-Means와 Ward가 같은 고위험군을 찾는지 본다.
+7. `uv run python src/steps/monitoring.py` → 로그 [2]에서 시나리오 C가 왜 경보 없이 지나가는지 [드리프트와 PSI](04_operations_and_bonus.md#드리프트와-psi)와 함께 본다.
+8. `uv run python src/experiments/architecture.py` → `figures/arch_*.png` 6장으로 각 모델이 안에서 하는 일을 숫자와 함께 본다.
+9. `uv run python src/experiments/framework_compare.py` → 직접 만든 K-Means가 sklearn과 얼마나 같은지, SHAP 계산 방법마다 값이 어떻게 다른지 본다.
 
 ## 참고 자료
 
@@ -93,10 +93,10 @@
 
 | 방법 | 이 저장소의 코드 | 원 논문 | 원문 확인 |
 |---|---|---|---|
-| K-Means (배정·이동 반복) | `KMeans(algorithm="lloyd")`, [`src/simple_kmeans.py`](../src/simple_kmeans.py) | Lloyd 1982 | 확인 ([본문](01_clustering.md#원-논문에서-lloyd-1982-least-squares-quantization-in-pcm)) |
+| K-Means (배정·이동 반복) | `KMeans(algorithm="lloyd")`, [`src/experiments/simple_kmeans.py`](../src/experiments/simple_kmeans.py) | Lloyd 1982 | 확인 ([본문](01_clustering.md#원-논문에서-lloyd-1982-least-squares-quantization-in-pcm)) |
 | "k-means"라는 이름 | | MacQueen 1967 | 못 함 |
 | k-means++ 시작점 | `KMeans(init="k-means++")` (sklearn 기본) | Arthur & Vassilvitskii 2007 | 확인 ([본문](05_frameworks.md#원-논문에서-arthur--vassilvitskii-2007-elkan-2003)) |
-| Elkan 가속 | [`src/framework_compare.py`](../src/framework_compare.py) `algorithm="elkan"` | Elkan 2003 | 확인 ([본문](05_frameworks.md#원-논문에서-arthur--vassilvitskii-2007-elkan-2003)) |
+| Elkan 가속 | [`src/experiments/framework_compare.py`](../src/experiments/framework_compare.py) `algorithm="elkan"` | Elkan 2003 | 확인 ([본문](05_frameworks.md#원-논문에서-arthur--vassilvitskii-2007-elkan-2003)) |
 | PCA | `PCA` | Pearson 1901 | 확인 ([본문](01_clustering.md#원-논문에서-pearson-1901-on-lines-and-planes-of-closest-fit-to-systems-of-points-in-space)) |
 | PCA ("주성분"이라는 이름) | | Hotelling 1933 | 못 함 |
 | Random Forest | `RandomForestClassifier` | Breiman 2001 | 확인 ([본문](02_classifier_and_shap.md#원-논문에서-breiman-2001-random-forests)) |
@@ -104,8 +104,8 @@
 | MDI의 편향 | 같은 곳 | Strobl 외 2007 | 초록 확인 ([본문](03_insight_report.md#원-논문에서-breiman-2001-10절-strobl-외-2007)) |
 | Permutation Importance | `permutation_importance` ([로그](../logs/analysis_shap.log) [9]) | Breiman 2001 §10 | 확인 ([본문](03_insight_report.md#원-논문에서-breiman-2001-10절-strobl-외-2007)) |
 | Dependence Plot의 뿌리 (부분 의존) | `shap.dependence_plot` | Friedman 2001 §8.2 | 확인 ([본문](03_insight_report.md#원-논문에서-friedman-2001-부분-의존-그림)) |
-| Shapley 값 | [`src/shap_bruteforce.py`](../src/shap_bruteforce.py) | Shapley 1953 | 못 함 (SHAP 2017 참고문헌 [6]으로 서지만 확인) |
-| SHAP, Kernel SHAP | `shap.TreeExplainer`, `shap.KernelExplainer` ([`src/framework_compare.py`](../src/framework_compare.py)) | Lundberg & Lee 2017 | 확인 ([본문](02_classifier_and_shap.md#원-논문에서-lundberg--lee-2017-lundberg-외-2020)) |
+| Shapley 값 | [`src/experiments/shap_bruteforce.py`](../src/experiments/shap_bruteforce.py) | Shapley 1953 | 못 함 (SHAP 2017 참고문헌 [6]으로 서지만 확인) |
+| SHAP, Kernel SHAP | `shap.TreeExplainer`, `shap.KernelExplainer` ([`src/experiments/framework_compare.py`](../src/experiments/framework_compare.py)) | Lundberg & Lee 2017 | 확인 ([본문](02_classifier_and_shap.md#원-논문에서-lundberg--lee-2017-lundberg-외-2020)) |
 | Tree SHAP (path / interventional) | `shap.TreeExplainer(model)`, `feature_perturbation="interventional"` | Lundberg 외 2020 | 확인 ([본문](02_classifier_and_shap.md#원-논문에서-lundberg--lee-2017-lundberg-외-2020)) |
 | path와 interventional 중 무엇을 고르나 | [SHAP 계산 방법과 중요도 방법](05_frameworks.md#shap-계산-방법과-중요도-방법)의 결과 2 | Chen 외 2020, Janzing 외 2019 | 확인 ([본문](05_frameworks.md#원-논문에서-chen-외-2020-janzing-외-2019)) |
 | LIME (비교만, 실행 안 함) | | Ribeiro 외 2016 | 확인 ([본문](02_classifier_and_shap.md#shap-바로-앞의-방법-lime-ribeiro-외-2016과-kernel-shap)) |
@@ -116,4 +116,4 @@
 
 ---
 
-[← 이전: 명세 대조](06_spec.md) · [README](../README.md)
+[← 이전: 명세 대조](06_spec.md) · [README](../README.md) · [다음: 추가 수행 AutoML →](08_automl.md)

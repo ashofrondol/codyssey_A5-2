@@ -1,12 +1,14 @@
 """1단계: 고객 군집화 (스케일링 → K 선정 → K-Means → PCA 시각화 → 페르소나).
 
-실행: uv run python src/analysis_clustering.py
+실행: uv run python src/steps/analysis_clustering.py
 결과: logs/analysis_clustering.log, figures/cluster_*.png, figures/pca_*.png,
       artifacts/clustering.joblib (analysis_shap.py와 app.py가 읽는다)
 """
 from __future__ import annotations
 
+import sys
 import time
+from pathlib import Path
 
 import joblib
 import matplotlib.pyplot as plt
@@ -17,6 +19,7 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from common import (ARTIFACT_DIR, FEATURES, KOR, RANDOM_STATE, TARGETS, Tee,
                     load_data, save_fig, setup_korean_font)
 

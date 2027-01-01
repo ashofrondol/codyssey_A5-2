@@ -1,6 +1,6 @@
 """3단계: 운영 모니터링 시뮬레이션. 데이터 분포가 바뀌면(드리프트) 어떤 지표가 경보를 울리고, 재학습이 효과가 있는가?
 
-실행: uv run python src/monitoring.py   (analysis_shap.py를 먼저 실행해야 한다)
+실행: uv run python src/steps/monitoring.py   (analysis_shap.py를 먼저 실행해야 한다)
 결과: logs/monitoring.log, figures/monitoring_psi.png, figures/monitoring_metrics.png
 
 생각 실험: 모델을 배포한 뒤 한 달마다 신청 고객 2,000명이 들어온다. data_gen.py와 같은 생성 규칙으로
@@ -9,7 +9,9 @@
 """
 from __future__ import annotations
 
+import sys
 import time
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -20,6 +22,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from common import (FEATURES, KOR, RANDOM_STATE, Tee, load_artifact, load_data,
                     save_fig, setup_korean_font)
 

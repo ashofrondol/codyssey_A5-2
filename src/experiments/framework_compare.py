@@ -1,6 +1,6 @@
 """실제 프레임워크와 비교: 라이브러리 안에서 일어나는 일, 직접 구현과의 차이, 다른 라이브러리와의 차이.
 
-실행: uv run python src/framework_compare.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행해야 한다)
+실행: uv run python src/experiments/framework_compare.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행해야 한다)
 결과: logs/framework_compare.log, figures/framework_compare.png
 
 명세가 금지한 XGBoost, LightGBM은 실행하지 않는다. 같은 'Gradient Boosting' 계열을 scikit-learn에 있는
@@ -9,7 +9,9 @@ KernelExplainer도 필수 분석에는 쓰지 않고, 여기서 TreeExplainer와
 """
 from __future__ import annotations
 
+import sys
 import time
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,6 +24,7 @@ from sklearn.ensemble import (GradientBoostingClassifier, HistGradientBoostingCl
 from sklearn.metrics import adjusted_rand_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from common import (FEATURES, KOR, RANDOM_STATE, Tee, load_artifact, load_data,
                     save_fig, setup_korean_font)
 from simple_kmeans import simple_kmeans

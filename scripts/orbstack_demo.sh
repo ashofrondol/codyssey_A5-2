@@ -48,18 +48,18 @@ say() { printf '\n\033[1;34m== %s\033[0m\n' "$*"; }
 # -----------------------------------------------------------------------------
 demo_steps() {
   step '명세 코드로 데이터 만들기' 'uv run python src/data_gen.py'
-  step '군집 분석 (K-Means, PCA, 페르소나)' 'uv run python src/analysis_clustering.py'
-  step 'Random Forest와 SHAP 설명' 'uv run python src/analysis_shap.py'
-  step '대시보드를 브라우저 없이 3가지 입력으로 점검' 'uv run python src/check_app.py'
+  step '군집 분석 (K-Means, PCA, 페르소나)' 'uv run python src/steps/analysis_clustering.py'
+  step 'Random Forest와 SHAP 설명' 'uv run python src/steps/analysis_shap.py'
+  step '대시보드를 브라우저 없이 3가지 입력으로 점검' 'uv run python src/experiments/check_app.py'
 }
 
 full_steps() {
-  step '운영 경보 시나리오' 'uv run python src/monitoring.py'
-  step '구조 그림' 'uv run python src/architecture.py'
-  step 'SHAP 직접 계산' 'uv run python src/shap_bruteforce.py'
-  step '다른 방법과 비교' 'uv run python src/framework_compare.py'
-  step '(보너스 2) 다른 군집 방법' 'uv run python src/analysis_cluster_compare.py'
-  step '계보 그림' 'uv run python src/xai_lineage.py'
+  step '운영 경보 시나리오' 'uv run python src/steps/monitoring.py'
+  step '구조 그림' 'uv run python src/experiments/architecture.py'
+  step 'SHAP 직접 계산' 'uv run python src/experiments/shap_bruteforce.py'
+  step '다른 방법과 비교' 'uv run python src/experiments/framework_compare.py'
+  step '(보너스 2) 다른 군집 방법' 'uv run python src/experiments/analysis_cluster_compare.py'
+  step '계보 그림' 'uv run python src/experiments/xai_lineage.py'
 }
 
 serve_app() {

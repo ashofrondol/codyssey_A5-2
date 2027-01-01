@@ -1,12 +1,14 @@
 """2단계: 분류 모델 학습과 SHAP 해석 (Global, Local, Dependence).
 
-실행: uv run python src/analysis_shap.py   (analysis_clustering.py를 먼저 실행해야 한다)
+실행: uv run python src/steps/analysis_shap.py   (analysis_clustering.py를 먼저 실행해야 한다)
 결과: logs/analysis_shap.log, figures/shap_*.png, figures/force_*.html, figures/importance_compare.png,
       artifacts/model.joblib (app.py가 읽는다)
 """
 from __future__ import annotations
 
+import sys
 import time
+from pathlib import Path
 
 import joblib
 import matplotlib.pyplot as plt
@@ -20,6 +22,7 @@ from sklearn.metrics import (confusion_matrix, f1_score, precision_score,
                              recall_score, roc_auc_score)
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from analysis_clustering import name_personas
 from common import (ARTIFACT_DIR, FEATURES, FIG_DIR, KOR, RANDOM_STATE, Tee,
                     force_plot_png, load_artifact, load_data, save_fig,

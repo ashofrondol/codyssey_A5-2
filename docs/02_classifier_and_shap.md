@@ -22,7 +22,7 @@
 
 ## 분류 모델 고르기: 왜 Random Forest인가
 
-코드: `src/analysis_shap.py`의 `train_model()`
+코드: `src/steps/analysis_shap.py`의 `train_model()`
 
 | 개념 | 뜻 | 숫자 예시 |
 |---|---|---|
@@ -107,7 +107,7 @@ CV AUC와 테스트 AUC는 둘 다 학습에 쓰지 않은 고객으로 잰 점�
 
 ## SHAP의 아이디어: 공을 나누는 방법
 
-코드: `src/analysis_shap.py`의 `shap.TreeExplainer`
+코드: `src/steps/analysis_shap.py`의 `shap.TreeExplainer`
 
 SHAP은 게임 이론의 **Shapley 값**에서 왔다. "팀이 번 상금을 선수마다 공정하게 나누는 법"이다.
 
@@ -157,7 +157,7 @@ SHAP은 게임 이론의 **Shapley 값**에서 왔다. "팀이 번 상금을 선
 
 **SHAP과 다른 "중요도"는 무엇이 다른가**
 
-코드: `src/analysis_shap.py`의 `importance_compare()`, 결과: [트리 기본 중요도와 SHAP 비교](03_insight_report.md#트리-기본-중요도와-shap-비교)
+코드: `src/steps/analysis_shap.py`의 `importance_compare()`, 결과: [트리 기본 중요도와 SHAP 비교](03_insight_report.md#트리-기본-중요도와-shap-비교)
 
 같은 질문 "어떤 변수가 중요한가"에 세 가지 다른 자로 답한다. 반 친구 중 누가 축구팀에 중요한지 재는 방법에 비유하면:
 
@@ -189,7 +189,7 @@ TreeExplainer는 나무마다 "이 변수를 모르면 어느 가지로 갈지"�
 
 ### 직접 계산해 보기: SHAP 값 하나는 어떻게 나오나
 
-위의 덧셈은 결과다. 숫자 하나(예: 연체 횟수 +0.338)가 어떻게 나오는지 정의대로 직접 계산해 TreeExplainer와 비교했다([`src/shap_bruteforce.py`](../src/shap_bruteforce.py), [`logs/shap_bruteforce.log`](../logs/shap_bruteforce.log)).
+위의 덧셈은 결과다. 숫자 하나(예: 연체 횟수 +0.338)가 어떻게 나오는지 정의대로 직접 계산해 TreeExplainer와 비교했다([`src/experiments/shap_bruteforce.py`](../src/experiments/shap_bruteforce.py), [`logs/shap_bruteforce.log`](../logs/shap_bruteforce.log)).
 
 **1단계. 가치 함수 v(S)**: 변수 묶음 S만 알 때의 예측이다. v(S) = E[f(x) | x_S]. 나무 한 그루에서는 아래 [원 논문 발췌](#원-논문에서-lundberg--lee-2017-lundberg-외-2020)의 Algorithm 1대로 구한다. 질문 변수가 S 안에 있으면 고객의 값대로 한쪽 가지로 가고, S 밖이면 양쪽 가지를 다 가서 학습 때 각 가지로 간 무게(sklearn `weighted_n_node_samples`, `class_weight` 반영)로 가중 평균한다. 나무 200그루의 값을 평균하면 모델의 v(S)다. 변수 6개라 S는 2⁶ = 64가지다.
 - 아무것도 모를 때 v(∅) = **0.499863** = TreeExplainer 기준값
@@ -298,7 +298,7 @@ LIME은 "근처"의 가중치를 경험으로 정했고, 그래서 덧셈 검산
 
 ![모델 설명(XAI) 계보](../figures/xai_lineage.png)
 
-그림은 [`src/xai_lineage.py`](../src/xai_lineage.py)가 그린다. 주황색 상자가 이 과제에서 실제로 계산한 방법(MDI, Permutation, Kernel SHAP, Tree SHAP)이다. 상자는 연도 비율이 아니라 시기별 칸에 놓았다(2001년과 2017년에 방법이 몰려 있어서). 연도는 원문이나 SHAP 2017의 참고문헌 목록에서 확인한 것만 적었고, 선형 계수는 시작 연도를 하나로 정할 수 없어 연도를 적지 않았다.
+그림은 [`src/experiments/xai_lineage.py`](../src/experiments/xai_lineage.py)가 그린다. 주황색 상자가 이 과제에서 실제로 계산한 방법(MDI, Permutation, Kernel SHAP, Tree SHAP)이다. 상자는 연도 비율이 아니라 시기별 칸에 놓았다(2001년과 2017년에 방법이 몰려 있어서). 연도는 원문이나 SHAP 2017의 참고문헌 목록에서 확인한 것만 적었고, 선형 계수는 시작 연도를 하나로 정할 수 없어 연도를 적지 않았다.
 
 ### 갈래마다 무엇이 바뀌었나
 

@@ -61,7 +61,7 @@ def load_data() -> pd.DataFrame:
     return pd.read_csv(DATA_PATH)
 
 
-ARTIFACT_MAKER = {"clustering.joblib": "analysis_clustering.py", "model.joblib": "analysis_shap.py"}
+ARTIFACT_MAKER = {"clustering.joblib": "steps/analysis_clustering.py", "model.joblib": "steps/analysis_shap.py"}
 
 
 def load_artifact(name: str) -> dict:

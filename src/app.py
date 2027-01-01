@@ -32,8 +32,8 @@ st.title("대출 판정 설명 대시보드")
 st.caption("Random Forest가 예측한 연체 확률과, 그 확률을 만든 이유(SHAP)를 보여 줍니다. "
            "연체 확률 0.5 이상이면 거절로 판정합니다.")
 if arts is None:
-    st.error("모델 파일이 없습니다. `uv run python src/analysis_clustering.py`와 "
-             "`uv run python src/analysis_shap.py`를 먼저 실행하세요.")
+    st.error("모델 파일이 없습니다. `uv run python src/steps/analysis_clustering.py`와 "
+             "`uv run python src/steps/analysis_shap.py`를 먼저 실행하세요.")
     st.stop()
 m, clus, explainer = arts
 model, threshold = m["model"], m["threshold"]

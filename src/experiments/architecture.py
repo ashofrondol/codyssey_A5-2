@@ -1,9 +1,12 @@
 """모델 구조와 동작 원리 그림: 실제 데이터와 학습한 모델로 '안에서 무슨 일이 일어나는지' 그린다.
 
-실행: uv run python src/architecture.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행해야 한다)
+실행: uv run python src/experiments/architecture.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행해야 한다)
 결과: logs/architecture.log, figures/arch_*.png
 """
 from __future__ import annotations
+
+import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -16,6 +19,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import plot_tree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from common import (FEATURES, KOR, RANDOM_STATE, Tee, load_artifact, load_data,
                     save_fig, setup_korean_font)
 from simple_kmeans import simple_kmeans

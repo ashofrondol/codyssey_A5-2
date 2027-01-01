@@ -119,7 +119,7 @@
 
 ### 페르소나를 만드는 방법
 
-코드: `src/analysis_clustering.py`의 `profile_clusters()`, `name_personas()`, 그림 [`figures/cluster_profile_heatmap.png`](../figures/cluster_profile_heatmap.png)
+코드: `src/steps/analysis_clustering.py`의 `profile_clusters()`, `name_personas()`, 그림 [`figures/cluster_profile_heatmap.png`](../figures/cluster_profile_heatmap.png)
 
 페르소나는 "이 무리를 대표하는 가상의 고객 한 명"이다. 군집마다 변수 평균을 **전체 평균과 비교**해 튀는 특징을 찾는다.
 
@@ -379,7 +379,7 @@ Force Plot: [HTML](../figures/force_approve.html), [PNG](../figures/force_approv
 
 차이는 보여 주는 양이다. 부분 의존은 2,000명을 평균한 **숫자 4개**(곡선 하나)뿐이다. SHAP Dependence Plot은 고객마다 점 하나, **점 2,000개**를 찍는다. 그래서 위 그림처럼 같은 연체 1회 고객 안에서도 소득이 높은 고객은 몫이 작다는 것(상호작용)이 보인다. 평균 곡선에서는 이 흩어짐이 평균 속에 묻힌다.
 
-계산 방법 (테스트 고객 `test`, 모델 `model`, 변수 목록 `FEATURES`는 [`src/analysis_shap.py`](../src/analysis_shap.py)와 같음):
+계산 방법 (테스트 고객 `test`, 모델 `model`, 변수 목록 `FEATURES`는 [`src/steps/analysis_shap.py`](../src/steps/analysis_shap.py)와 같음):
 
 ```python
 for v in [0, 1, 2, 3]:
@@ -439,7 +439,7 @@ SHAP은 "연체 횟수가 확률을 +0.338 올렸다"고 말하지만, "무엇�
 | **확률이 부풀려짐** | 기준값 0.50, 고위험군 예측 평균 0.58 vs 실제 39.9%, 거절 비율 21.9% vs 실제 연체율 12% | `class_weight="balanced"` 때문이다. 순위(AUC)는 좋지만 확률 값 자체는 과장되어 있다. 실제 서비스라면 `CalibratedClassifierCV`로 확률을 보정하고, 목표 거절 비율에 맞춰 임계값을 다시 정해야 한다 |
 | **credit_score를 입력에서 뺌** | 넣으면 AUC 0.9845, F1 0.8889, 그러나 SHAP 비중의 **70.6%** 가 credit_score | 성능은 오르지만 "점수가 낮아서 거절"이라는 순환 설명이 된다. 설명이 목적인 이 과제에서는 빼는 것이 맞다고 판단했다([로그](../logs/analysis_shap.log)의 [8]) |
 | **SHAP은 인과가 아니다** | | "소득이 오르면 연체가 줄어든다"는 모델의 계산 방식이지 실험으로 증명된 인과가 아니다. 이 데이터는 생성 규칙이 실제로 그래서 맞아떨어졌을 뿐이다 |
-| **A5-1 모델을 직접 쓰지 않음** | | 같은 방식으로 다시 학습했다. A5-1의 모델은 전처리와 나무가 한 Pipeline으로 묶여 있어 그대로는 `TreeExplainer`에 넣을 수 없다. 바꾸려면 Pipeline에서 전처리와 나무 모델을 나누고, `src/analysis_shap.py`의 학습 부분을 불러오기로 고쳐야 한다 |
+| **A5-1 모델을 직접 쓰지 않음** | | 같은 방식으로 다시 학습했다. A5-1의 모델은 전처리와 나무가 한 Pipeline으로 묶여 있어 그대로는 `TreeExplainer`에 넣을 수 없다. 바꾸려면 Pipeline에서 전처리와 나무 모델을 나누고, `src/steps/analysis_shap.py`의 학습 부분을 불러오기로 고쳐야 한다 |
 | **가상 데이터** | 10,000명, 변수 6개 | 실제 고객 데이터는 변수끼리 얽혀 있어(소득과 나이, 부채와 카드 수) 군집이 더 뚜렷하고 SHAP 해석도 더 복잡해진다. [연습용 공개 신용 데이터](07_review_and_papers.md#연습용-공개-신용-데이터)로 같은 파이프라인을 돌려 비교해 볼 수 있다 |
 
 ## 이 과제의 한계를 푸는 후속 방법

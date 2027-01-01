@@ -3,15 +3,19 @@
 데이터나 모델은 읽지 않는다. 연도와 이름은 docs/02_classifier_and_shap.md "모델 설명(XAI) 계보" 절의 표에 적은 원문(또는 참고문헌 목록)에서
 확인한 것만 넣었다. 이 과제에서 실제로 계산한 방법은 굵은 글씨와 강조색(주황)으로 표시한다.
 
-실행: uv run python src/xai_lineage.py
+실행: uv run python src/experiments/xai_lineage.py
 결과: figures/xai_lineage.png
 """
 from __future__ import annotations
+
+import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from common import save_fig, setup_korean_font
 
 ACCENT = "#e07a1f"  # 이 과제에서 쓴 방법

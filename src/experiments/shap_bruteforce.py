@@ -8,19 +8,22 @@
 2. Shapley 값: 변수 6개의 부분집합 2^6 = 64개를 모두 써서 정의식으로 계산한다.
    φ_i = Σ_{S ⊆ N∖{i}} |S|!(M−|S|−1)!/M! · [v(S ∪ {i}) − v(S)]
 
-실행: uv run python src/shap_bruteforce.py   (analysis_shap.py를 먼저 실행해야 한다)
+실행: uv run python src/experiments/shap_bruteforce.py   (analysis_shap.py를 먼저 실행해야 한다)
 결과: logs/shap_bruteforce.log
 """
 from __future__ import annotations
 
+import sys
 import time
 from fractions import Fraction
 from itertools import combinations
 from math import factorial
+from pathlib import Path
 
 import numpy as np
 import shap
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from common import FEATURES, KOR, Tee, load_artifact, load_data
 
 M = len(FEATURES)

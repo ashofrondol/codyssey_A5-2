@@ -1,11 +1,15 @@
 """보너스 1 대시보드(app.py)를 브라우저 없이 실행해 보는 점검 스크립트.
 
-실행: uv run python src/check_app.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행)
+실행: uv run python src/experiments/check_app.py   (analysis_clustering.py, analysis_shap.py를 먼저 실행)
 결과: logs/check_app.log
 Streamlit의 AppTest로 app.py를 실제로 돌리고, 입력을 바꿨을 때 확률과 설명이 바뀌는지 확인한다.
 """
+import sys
+from pathlib import Path
+
 from streamlit.testing.v1 import AppTest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common.py를 부른다
 from common import ROOT, Tee, load_artifact
 
 APP_PATH = ROOT / "src" / "app.py"

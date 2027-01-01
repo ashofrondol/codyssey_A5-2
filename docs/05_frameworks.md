@@ -15,7 +15,7 @@
 
 ## 비교 방법
 
-이 과제는 scikit-learn과 shap을 **사용**했다. 그 라이브러리 안에서 실제로 일어나는 일을 직접 구현과 다른 선택지에 비교해 봤다([`src/framework_compare.py`](../src/framework_compare.py), [로그](../logs/framework_compare.log)). 시간은 이 컴퓨터에서 잰 값이라 자릿수만 본다.
+이 과제는 scikit-learn과 shap을 **사용**했다. 그 라이브러리 안에서 실제로 일어나는 일을 직접 구현과 다른 선택지에 비교해 봤다([`src/experiments/framework_compare.py`](../src/experiments/framework_compare.py), [로그](../logs/framework_compare.log)). 시간은 이 컴퓨터에서 잰 값이라 자릿수만 본다.
 
 ![프레임워크 비교](../figures/framework_compare.png)
 
@@ -23,7 +23,7 @@
 
 | 방법 | 시작점 | inertia (10번) | 반복 횟수 | 시간 | 분석 결과와 같은 정도 (ARI) |
 |---|---|---|---|---|---|
-| 직접 구현 ([`src/simple_kmeans.py`](../src/simple_kmeans.py), NumPy 30줄) | 무작위 고객 4명, 1번 | 평균 43,712 (43,138\~44,292) | 33\~103 | 0.09초 | 0.33 |
+| 직접 구현 ([`src/experiments/simple_kmeans.py`](../src/experiments/simple_kmeans.py), NumPy 30줄) | 무작위 고객 4명, 1번 | 평균 43,712 (43,138\~44,292) | 33\~103 | 0.09초 | 0.33 |
 | 직접 구현 × 10번 중 최선 | 위를 10번 | **43,138** | 61 | 0.90초 | 0.93 |
 | sklearn `init="random", n_init=1` | 무작위 1번 | 평균 43,692 (43,188\~44,427) | 32\~56 | 0.04초 | 0.17 |
 | sklearn `init="k-means++", n_init=1` | k-means++ 1번 | 평균 43,687 (43,163\~44,241) | 21\~63 | 0.04초 | 0.19 |

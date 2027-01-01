@@ -14,7 +14,7 @@
 
 ## 드리프트와 PSI
 
-코드: [`src/monitoring.py`](../src/monitoring.py), 결과: [운영 모니터링과 재학습](#운영-모니터링과-재학습)
+코드: [`src/steps/monitoring.py`](../src/steps/monitoring.py), 결과: [운영 모니터링과 재학습](#운영-모니터링과-재학습)
 
 모델은 학습할 때 본 세상만 안다. 세상이 바뀌는 방식은 두 가지다.
 
@@ -43,7 +43,7 @@
 
 ## 운영 모니터링과 재학습
 
-배포한 뒤에는 고객의 모습(분포)이 바뀐다. 모델은 학습 때의 세상만 알기 때문에, **무엇을 언제 확인하고 언제 다시 학습할지**를 미리 정해 둬야 한다. [`src/monitoring.py`](../src/monitoring.py)로 '다음 달 신청 고객 2,000명'을 [`src/data_gen.py`](../src/data_gen.py)와 같은 규칙으로 만들고, 숫자를 바꾼 4가지 시나리오에서 아래 규칙이 실제로 경보를 울리는지 시험했다([로그](../logs/monitoring.log)).
+배포한 뒤에는 고객의 모습(분포)이 바뀐다. 모델은 학습 때의 세상만 알기 때문에, **무엇을 언제 확인하고 언제 다시 학습할지**를 미리 정해 둬야 한다. [`src/steps/monitoring.py`](../src/steps/monitoring.py)로 '다음 달 신청 고객 2,000명'을 [`src/data_gen.py`](../src/data_gen.py)와 같은 규칙으로 만들고, 숫자를 바꾼 4가지 시나리오에서 아래 규칙이 실제로 경보를 울리는지 시험했다([로그](../logs/monitoring.log)).
 
 **모니터링 지표와 경보 기준**
 
@@ -98,7 +98,7 @@ uv run streamlit run src/app.py
 
 - 왼쪽에서 고객 정보 6개를 입력하면 **연체 예측 확률, 판정(0.5 이상 거절), 가까운 페르소나**가 나오고, 이유 상위 3개를 문장("6개월 연체 횟수 = 2 이(가) 연체 확률을 33.5%p 올렸습니다")과 Waterfall Plot으로 보여 준다.
 - 모델과 군집은 `artifacts/`에서 읽고, SHAP은 입력이 바뀔 때마다 TreeExplainer로 계산한다.
-- 브라우저 없이 [`src/check_app.py`](../src/check_app.py)(Streamlit AppTest)로 3가지 입력을 넣어 점검했다([로그](../logs/check_app.log)).
+- 브라우저 없이 [`src/experiments/check_app.py`](../src/experiments/check_app.py)(Streamlit AppTest)로 3가지 입력을 넣어 점검했다([로그](../logs/check_app.log)).
 
 | 입력 | 연체 예측 확률 | 판정 | 페르소나 | 가장 큰 이유 |
 |---|---|---|---|---|
@@ -110,7 +110,7 @@ uv run streamlit run src/app.py
 
 ### 보너스 2. 군집화 알고리즘 비교
 
-[`src/analysis_cluster_compare.py`](../src/analysis_cluster_compare.py)에서 같은 고객 3,000명 표본(Hierarchical은 고객 쌍마다 거리를 저장해 메모리가 n²로 늘어서 표본 사용)에 세 방법을 적용했다.
+[`src/experiments/analysis_cluster_compare.py`](../src/experiments/analysis_cluster_compare.py)에서 같은 고객 3,000명 표본(Hierarchical은 고객 쌍마다 거리를 저장해 메모리가 n²로 늘어서 표본 사용)에 세 방법을 적용했다.
 
 ![세 방법 비교](../figures/compare_methods_pca.png)
 

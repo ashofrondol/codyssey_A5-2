@@ -35,9 +35,9 @@
 
 | 질문 | 방법 | 정답(라벨)이 필요한가 | 이 저장소 |
 |---|---|---|---|
-| 우리 고객은 **누구인가**? | 군집화 (K-Means) | 아니요 (비지도 학습) | `src/analysis_clustering.py` |
-| 이 고객에게 대출을 **줄까 말까**? | 분류 (Random Forest) | 예 (`is_overdue`) | `src/analysis_shap.py` 앞부분 |
-| **왜** 그렇게 판정했나? | SHAP | 모델만 있으면 됨 | `src/analysis_shap.py` 뒷부분 |
+| 우리 고객은 **누구인가**? | 군집화 (K-Means) | 아니요 (비지도 학습) | `src/steps/analysis_clustering.py` |
+| 이 고객에게 대출을 **줄까 말까**? | 분류 (Random Forest) | 예 (`is_overdue`) | `src/steps/analysis_shap.py` 앞부분 |
+| **왜** 그렇게 판정했나? | SHAP | 모델만 있으면 됨 | `src/steps/analysis_shap.py` 뒷부분 |
 
 **비유**: 반 학생 40명을 성격이 비슷한 모둠으로 나누는 것이 군집화(정답이 없다), 시험 합격/불합격을 맞히는 것이 분류(정답이 있다), "이 학생은 수학 점수 때문에 불합격 예측이 나왔다"고 말해 주는 것이 SHAP이다.
 
@@ -45,7 +45,7 @@
 
 ## 이 문서를 읽는 법
 
-[인사이트 리포트](03_insight_report.md#인사이트-리포트-전체)를 읽기 전에, 거기에 쓰인 방법이 각각 어떻게 동작하는지 분석 순서(군집화 → 분류 → 설명)대로 정리했다. 이 문서는 군집화까지 다루고, 분류와 설명은 [분류와 SHAP의 원리](02_classifier_and_shap.md)에서 이어진다. 라이브러리 한 줄(`KMeans().fit()`, `RandomForestClassifier().fit()`, `shap.TreeExplainer()`) 안에서 실제로 무슨 계산이 일어나는지, **이 과제의 데이터와 학습한 모델로** 그렸다. 그림은 [`src/architecture.py`](../src/architecture.py)가 만들고 숫자는 [`logs/architecture.log`](../logs/architecture.log)에 있다.
+[인사이트 리포트](03_insight_report.md#인사이트-리포트-전체)를 읽기 전에, 거기에 쓰인 방법이 각각 어떻게 동작하는지 분석 순서(군집화 → 분류 → 설명)대로 정리했다. 이 문서는 군집화까지 다루고, 분류와 설명은 [분류와 SHAP의 원리](02_classifier_and_shap.md)에서 이어진다. 라이브러리 한 줄(`KMeans().fit()`, `RandomForestClassifier().fit()`, `shap.TreeExplainer()`) 안에서 실제로 무슨 계산이 일어나는지, **이 과제의 데이터와 학습한 모델로** 그렸다. 그림은 [`src/experiments/architecture.py`](../src/experiments/architecture.py)가 만들고 숫자는 [`logs/architecture.log`](../logs/architecture.log)에 있다.
 
 분석에 쓴 모델과 보너스 2의 군집 방법에는 끝에 **원 논문에서** 칸을 두었다(비교에만 쓴 Gradient Boosting은 서지만 적었다). 원 논문의 문장을 영어 그대로 옮기고(따옴표 안은 원문, 괄호 안은 위치), 아래에 우리말 뜻과 이 과제에서 어떻게 나타나는지를 적었다. 오래된 논문은 스캔본이라 수식 기호가 깨진 곳이 있어, 정의를 옮길 때는 기호만 표준 표기로 바꿨다.
 
@@ -114,7 +114,7 @@ K는 정답이 없어 교차 검증 대신 [최적 K 선정](03_insight_report.m
 
 ## 거리와 스케일링
 
-코드: `src/analysis_clustering.py`의 `StandardScaler`
+코드: `src/steps/analysis_clustering.py`의 `StandardScaler`
 
 군집화는 "가까운 고객끼리 묶기"다. 가까운지 먼지는 **거리**로 잰다.
 
@@ -150,7 +150,7 @@ Random Forest에는 스케일링하지 않은 원래 값을 넣는다. 나무는
 
 ### K-Means를 작은 숫자로 따라가기
 
-코드: `src/analysis_clustering.py`의 `fit_final()`
+코드: `src/steps/analysis_clustering.py`의 `fit_final()`
 
 **알고리즘 (4줄)**
 
@@ -173,7 +173,7 @@ Random Forest에는 스케일링하지 않은 원래 값을 넣는다. 나무는
 
 ![K-Means 반복](../figures/arch_kmeans_steps.png)
 
-[`src/simple_kmeans.py`](../src/simple_kmeans.py)에 위 알고리즘을 NumPy 30줄로 직접 만들어 한 단계씩 기록했다(시작점 seed 3).
+[`src/experiments/simple_kmeans.py`](../src/experiments/simple_kmeans.py)에 위 알고리즘을 NumPy 30줄로 직접 만들어 한 단계씩 기록했다(시작점 seed 3).
 
 1. **시작**: 고객 4명을 무작위로 골라 중심으로 삼는다. 모든 고객을 가장 가까운 중심에 배정하면 inertia(고객과 자기 중심 사이 거리 제곱의 합) **65,479**.
 2. **이동**: 무리마다 평균 위치로 중심을 옮긴다. 다시 배정하면 858명이 무리를 바꾸고 inertia **45,480** (한 번에 약 31% 감소).
@@ -206,7 +206,7 @@ sklearn이 그 "여러 번"의 시작점을 고르는 방법(k-means++)과 반�
 
 ## K 고르기: Elbow와 Silhouette
 
-코드: `src/analysis_clustering.py`의 `k_search()`, 그림 [`figures/cluster_k_selection.png`](../figures/cluster_k_selection.png)
+코드: `src/steps/analysis_clustering.py`의 `k_search()`, 그림 [`figures/cluster_k_selection.png`](../figures/cluster_k_selection.png)
 
 ### Elbow Method
 
@@ -254,7 +254,7 @@ K-Means는 6차원에서 끝냈고, PCA는 그 결과를 그림으로 보려고�
 
 ### PCA를 쉽게 읽기: 주성분, loading, 설명된 분산
 
-코드: `src/analysis_clustering.py`의 `plot_pca()`, 그림 [`figures/cluster_pca_scatter.png`](../figures/cluster_pca_scatter.png), [`figures/pca_loadings.png`](../figures/pca_loadings.png)
+코드: `src/steps/analysis_clustering.py`의 `plot_pca()`, 그림 [`figures/cluster_pca_scatter.png`](../figures/cluster_pca_scatter.png), [`figures/pca_loadings.png`](../figures/pca_loadings.png)
 
 변수가 6개면 6차원이라 그림으로 못 그린다. PCA(주성분 분석)는 **정보(퍼짐)가 가장 많이 남는 방향**으로 새 축을 만들어, 그중 앞의 2개 축(PC1, PC2)에 점을 찍는다.
 
@@ -309,7 +309,7 @@ PCA의 출발점이 된 논문이다. 점들에 "가장 잘 맞는" 직선이나
 
 ### 세 군집 방법 견주기: 원리, 장단점, 숫자 예시
 
-코드: `src/analysis_cluster_compare.py`
+코드: `src/experiments/analysis_cluster_compare.py`
 
 | 방법 | 원리 | 장점 | 약점 | 잘 맞는 데이터 |
 |---|---|---|---|---|
